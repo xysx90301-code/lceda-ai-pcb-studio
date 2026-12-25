@@ -1,0 +1,405 @@
+"""Portable .eprj3 / Gerber / BOM / PnP auditor with strict tri-state verdicts.
+
+Verdicts follow competition anti-hallucination rules:
+  - PASS       : Verified directly against real artifacts with 0 violations.
+  - FAIL       : Real defect, missing mandatory layer, empty pour, or geometry violation found.
+  - UNMEASURED : External file (e.g., BOM / PnP / CAD geometry) absent; never fakes PASS.
+
+Usage:
+  python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
+  python tools/eprj3_audit.py --gerber path/to/Gerber.zip --json report.json
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import re
+import sys
+import zipfile
+from pathlib import Path
+from typing import Any
+
+
+REQUIRED_2L_LAYERS = {
+    "Gerber_TopLayer.GTL",
+    "Gerber_BottomLayer.GBL",
+    "Gerber_TopSolderMaskLayer.GTS",
+    "Gerber_BottomSolderMaskLayer.GBS",
+    "Gerber_TopSilkscreenLayer.GTO",
+    "Gerber_BottomSilkscreenLayer.GBO",
+    "Gerber_BoardOutlineLayer.GKO",
+}
+
+INNER_4L_LAYERS = {
+    "Gerber_InnerLayer1.G1",
+    "Gerber_InnerLayer2.G2",
+}
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest().upper()
+
+
+def parse_gko_bounds_mm(gko_text: str) -> dict[str, float] | None:
+    dec_x = dec_y = 5
+    m_fs = re.search(r"%FS[^%]*X\d(\d)Y\d(\d)", gko_text)
+    if m_fs:
+        dec_x, dec_y = int(m_fs.group(1)), int(m_fs.group(2))
+    scale_x = 10 ** dec_x
+    scale_y = 10 ** dec_y
+
+    xs: list[float] = []
+    ys: list[float] = []
+    cx: float | None = None
+    cy: float | None = None
+    for line in gko_text.splitlines():
+        s = line.strip()
+        if not s or s.startswith(("G04", "%")):
+            continue
+        mx = re.search(r"X([+-]?\d+)", s)
+        my = re.search(r"Y([+-]?\d+)", s)
+        if mx:
+            cx = int(mx.group(1)) / scale_x
+        if my:
+            cy = int(my.group(1)) / scale_y
+        if (mx or my) and cx is not None and cy is not None:
+            xs.append(cx)
+            ys.append(cy)
+    if not xs or not ys:
+        return None
+    return {
+        "min_x": round(min(xs), 3),
+        "max_x": round(max(xs), 3),
+        "min_y": round(min(ys), 3),
+        "max_y": round(max(ys), 3),
+        "width_mm": round(max(xs) - min(xs), 3),
+        "height_mm": round(max(ys) - min(ys), 3),
+    }
+
+
+def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict[str, Any]:
+    findings: list[dict[str, Any]] = []
+    if not gerber_zip.is_file():
+        return {
+            "verdict": "FAIL",
+            "path": str(gerber_zip),
+            "findings": [{"severity": "P0", "code": "MISSING_GERBER_ZIP", "message": f"Gerber ZIP not found: {gerber_zip}"}],
+        }
+
+    with zipfile.ZipFile(gerber_zip) as zf:
+        names = set(zf.namelist())
+        missing = sorted(REQUIRED_2L_LAYERS - names)
+        if missing:
+            findings.append({
+                "severity": "P0",
+                "code": "MISSING_REQUIRED_LAYERS",
+                "message": f"Missing required Gerber layers: {missing}",
+            })
+
+        drl_files = sorted(n for n in names if n.lower().endswith(".drl"))
+        if not drl_files:
+            findings.append({
+                "severity": "P0",
+                "code": "MISSING_DRILL_FILE",
+                "message": "No Excellon .DRL file found in Gerber archive.",
+            })
+
+        has_inner = INNER_4L_LAYERS.issubset(names)
+        layer_count = 4 if has_inner else 2
+        if expect_layers is not None and layer_count != expect_layers:
+            findings.append({
+                "severity": "P0",
+                "code": "LAYER_COUNT_MISMATCH",
+                "message": f"Expected {expect_layers}-layer Gerber set, detected {layer_count}-layer.",
+            })
+
+        outline = None
+        if "Gerber_BoardOutlineLayer.GKO" in names:
+            gko_txt = zf.read("Gerber_BoardOutlineLayer.GKO").decode("utf-8", errors="replace")
+            outline = parse_gko_bounds_mm(gko_txt)
+            if not outline or outline["width_mm"] <= 1.0 or outline["height_mm"] <= 1.0:
+                findings.append({
+                    "severity": "P0",
+                    "code": "INVALID_OUTLINE",
+                    "message": "Board outline .GKO has invalid or degenerate dimensions.",
+                })
+
+        copper_layers = ["Gerber_TopLayer.GTL", "Gerber_BottomLayer.GBL"]
+        if has_inner:
+            copper_layers.extend(["Gerber_InnerLayer1.G1", "Gerber_InnerLayer2.G2"])
+
+        g36_counts: dict[str, int] = {}
+        for cl in copper_layers:
+            if cl in names:
+                txt = zf.read(cl).decode("utf-8", errors="replace")
+                cnt = txt.count("G36*")
+                g36_counts[cl] = cnt
+                if cnt < 1:
+                    findings.append({
+                        "severity": "P0",
+                        "code": "MISSING_SOLID_POUR",
+                        "message": f"Copper layer {cl} has 0 solid G36* polygon fills (unrebuilt pour trap).",
+                    })
+
+        drill_counts: dict[str, int] = {}
+        for df in drl_files:
+            txt = zf.read(df).decode("utf-8", errors="replace")
+            hits = sum(1 for ln in txt.splitlines() if re.match(r"^X[+-]?[0-9.]+Y[+-]?[0-9.]+", ln.strip()))
+            drill_counts[df] = hits
+
+    verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
+    return {
+        "verdict": verdict,
+        "file_count": len(names),
+        "layer_count": layer_count,
+        "outline": outline,
+        "g36_solid_pours": g36_counts,
+        "drill_hits": drill_counts,
+        "sha256": sha256_file(gerber_zip),
+        "findings": findings,
+    }
+
+
+def audit_eprj3_dir(project_dir: Path) -> dict[str, Any]:
+    findings: list[dict[str, Any]] = []
+    if not project_dir.is_dir():
+        return {"verdict": "UNMEASURED", "reason": "No .eprj3 project directory present", "findings": []}
+
+    eprj_files = sorted(project_dir.glob("*.eprj3"))
+    if not eprj_files:
+        return {
+            "verdict": "FAIL",
+            "findings": [{"severity": "P0", "code": "MISSING_EPRJ3", "message": f"No .eprj3 manifest in {project_dir}"}],
+        }
+
+    eprj_file = eprj_files[0]
+    try:
+        manifest = json.loads(eprj_file.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return {
+            "verdict": "FAIL",
+            "findings": [{"severity": "P0", "code": "INVALID_EPRJ3_JSON", "message": str(exc)}],
+        }
+
+    esch_files = sorted(project_dir.rglob("*.esch2"))
+    epcb_files = sorted(project_dir.rglob("*.epcb2"))
+    if not esch_files:
+        findings.append({"severity": "P0", "code": "MISSING_ESCH2", "message": "No .esch2 schematic sheet found."})
+    if not epcb_files:
+        findings.append({"severity": "P0", "code": "MISSING_EPCB2", "message": "No .epcb2 PCB file found."})
+
+    # Parse active records from append-only .epcb2 (properly handling delete tombstones)
+    active_counts: dict[str, int] = {}
+    if epcb_files:
+        active_by_id: dict[str, str] = {}
+        with epcb_files[0].open("r", encoding="utf-8", errors="replace") as f:
+            for raw in f:
+                if "||" not in raw:
+                    continue
+                head, payload = raw.split("||", 1)
+                payload = payload.rstrip("|\r\n")
+                try:
+                    jh = json.loads(head)
+                except Exception:
+                    continue
+                rec_id = str(jh.get("id", ""))
+                rec_type = str(jh.get("type", ""))
+                if not rec_id:
+                    continue
+                if payload:
+                    active_by_id[rec_id] = rec_type
+                else:
+                    active_by_id.pop(rec_id, None)
+        for t in active_by_id.values():
+            active_counts[t] = active_counts.get(t, 0) + 1
+
+    verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
+    return {
+        "verdict": verdict,
+        "manifest": eprj_file.name,
+        "project_title": manifest.get("title") or manifest.get("name") or eprj_file.stem,
+        "esch2_sheets": [p.name for p in esch_files],
+        "epcb2_files": [p.name for p in epcb_files],
+        "epcb2_active_primitives": {
+            "COMPONENT": active_counts.get("COMPONENT", 0),
+            "LINE": active_counts.get("LINE", 0),
+            "VIA": active_counts.get("VIA", 0),
+            "PAD": active_counts.get("PAD", 0),
+            "POUR": active_counts.get("POUR", 0),
+            "STRING": active_counts.get("STRING", 0),
+        },
+        "findings": findings,
+    }
+
+
+def audit_cad_geometry(cad_data: dict[str, Any], allow_vip: bool = False) -> dict[str, Any]:
+    """Audit active trace angles (45/90 deg hygiene) and Via-in-Pad geometry."""
+    findings: list[dict[str, Any]] = []
+    comps = cad_data.get("components", [])
+    segs = cad_data.get("segs", [])
+    vias = cad_data.get("vias", [])
+
+    non45_hits: list[dict[str, Any]] = []
+    for s in segs:
+        dx = float(s["x2"]) - float(s["x1"])
+        dy = float(s["y2"]) - float(s["y1"])
+        length = math.hypot(dx, dy)
+        if length <= 0.20:
+            continue
+        ang = math.degrees(math.atan2(dy, dx)) % 180.0
+        if not any(abs(ang - t) <= 1.5 for t in (0.0, 45.0, 90.0, 135.0, 180.0)):
+            non45_hits.append({
+                "x1": round(float(s["x1"]), 3),
+                "y1": round(float(s["y1"]), 3),
+                "x2": round(float(s["x2"]), 3),
+                "y2": round(float(s["y2"]), 3),
+                "angle_deg": round(ang, 2),
+                "length_mm": round(length, 3),
+            })
+    if non45_hits:
+        findings.append({
+            "severity": "P0",
+            "code": "NON_45_TRACE",
+            "count": len(non45_hits),
+            "samples": non45_hits[:5],
+            "message": f"Detected {len(non45_hits)} non-45° active trace segments (>0.20mm).",
+        })
+
+    vip_hits: list[dict[str, Any]] = []
+    if not allow_vip:
+        for v in vias:
+            vx, vy = float(v["x"]), float(v["y"])
+            for c in comps:
+                for p in c.get("localPads", []):
+                    pw, ph = float(p.get("w", 0.0)), float(p.get("h", 0.0))
+                    if pw <= 0 or ph <= 0:
+                        continue
+                    if abs(vx - float(p["x"])) < pw * 0.45 and abs(vy - float(p["y"])) < ph * 0.45:
+                        vip_hits.append({
+                            "designator": c.get("des", "?"),
+                            "via_xy": [round(vx, 3), round(vy, 3)],
+                            "pad_xy": [round(float(p["x"]), 3), round(float(p["y"]), 3)],
+                        })
+    if vip_hits:
+        findings.append({
+            "severity": "P0",
+            "code": "VIA_IN_PAD",
+            "count": len(vip_hits),
+            "samples": vip_hits[:5],
+            "message": f"Detected {len(vip_hits)} Via-in-Pad violation(s) on 2/4-layer SMD pads.",
+        })
+
+    verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
+    return {
+        "verdict": verdict,
+        "components": len(comps),
+        "segments": len(segs),
+        "vias": len(vias),
+        "non45_count": len(non45_hits),
+        "via_in_pad_count": len(vip_hits),
+        "drc_state": cad_data.get("drcState", "unknown"),
+        "drc_after": cad_data.get("drcAfter"),
+        "findings": findings,
+    }
+
+
+def audit_csv_artifact(csv_path: Path | None, kind: str) -> dict[str, Any]:
+    if csv_path is None or not csv_path.is_file():
+        return {
+            "verdict": "UNMEASURED",
+            "kind": kind,
+            "reason": f"External {kind} CSV absent; tri-state rule forbids reporting PASS without evidence.",
+        }
+    rows = 0
+    for enc in ("utf-8-sig", "utf-16", "gb18030", "latin-1"):
+        try:
+            with csv_path.open("r", encoding=enc, newline="") as f:
+                sample = f.read(2048)
+                f.seek(0)
+                delim = "\t" if sample.count("\t") > sample.count(",") else ","
+                reader = list(csv.reader(f, delimiter=delim))
+                rows = max(0, len([r for r in reader if any(cell.strip() for cell in r)]) - 1)
+            break
+        except Exception:
+            continue
+    if rows <= 0:
+        return {"verdict": "FAIL", "kind": kind, "path": csv_path.name, "rows": 0, "reason": f"{kind} CSV has 0 data rows."}
+    return {"verdict": "PASS", "kind": kind, "path": csv_path.name, "rows": rows, "sha256": sha256_file(csv_path)}
+
+
+def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str, Any]:
+    out_dir = case_dir / "outputs"
+    proj_dir = case_dir / "project"
+    gerber_candidates = sorted(out_dir.glob("*Gerber*.zip")) if out_dir.is_dir() else []
+    bom_candidates = sorted(out_dir.glob("*BOM*.csv")) if out_dir.is_dir() else []
+    pnp_candidates = sorted(
+        list(out_dir.glob("*PnP*.csv")) + list(out_dir.glob("*PickAndPlace*.csv"))
+    ) if out_dir.is_dir() else []
+
+    eprj_res = audit_eprj3_dir(proj_dir)
+    gerber_res = (
+        audit_gerber_zip(gerber_candidates[0], expect_layers=expect_layers)
+        if gerber_candidates
+        else {"verdict": "UNMEASURED", "reason": "No Gerber ZIP found in outputs/"}
+    )
+    bom_res = audit_csv_artifact(bom_candidates[0] if bom_candidates else None, "BOM")
+    pnp_res = audit_csv_artifact(pnp_candidates[0] if pnp_candidates else None, "PickAndPlace")
+
+    sub_verdicts = [eprj_res["verdict"], gerber_res["verdict"], bom_res["verdict"], pnp_res["verdict"]]
+    if "FAIL" in sub_verdicts:
+        overall = "FAIL"
+    elif "UNMEASURED" in sub_verdicts:
+        overall = "UNMEASURED"
+    else:
+        overall = "PASS"
+
+    return {
+        "case": case_dir.name,
+        "overall_verdict": overall,
+        "eprj3": eprj_res,
+        "gerber": gerber_res,
+        "bom": bom_res,
+        "pnp": pnp_res,
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="LCEDA AI PCB Studio — .eprj3 / Gerber / BOM / PnP Tri-State Auditor")
+    ap.add_argument("--case", type=Path, help="Case directory containing project/ and outputs/")
+    ap.add_argument("--gerber", type=Path, help="Direct path to a RS-274X Gerber ZIP")
+    ap.add_argument("--expect-layers", type=int, choices=[2, 4, 6], default=None)
+    ap.add_argument("--json", type=Path, help="Optional output path for JSON audit report")
+    ap.add_argument("--strict", action="store_true", help="Exit non-zero unless overall verdict is PASS")
+    args = ap.parse_args()
+
+    if args.case:
+        report = audit_case_dir(args.case, expect_layers=args.expect_layers)
+        verdict = report["overall_verdict"]
+    elif args.gerber:
+        report = audit_gerber_zip(args.gerber, expect_layers=args.expect_layers)
+        verdict = report["verdict"]
+    else:
+        ap.error("Provide either --case <dir> or --gerber <zip>.")
+        return 2
+
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    if args.strict and verdict != "PASS":
+        return 1
+    if verdict == "FAIL":
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
