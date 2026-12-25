@@ -1,67 +1,113 @@
-# LCEDA AI PCB Studio
+<div align="center">
 
-**HTML-First 预审门禁 × 工程级 AI 绘板 Skill × 真实 1016-DPI Gerber PBR 3D 审板与自动验板工作室**
+# ⚡ LCEDA AI PCB Studio
 
-> 参赛话题：**#嘉立创EDA AI生态热身赛**  
-> 参赛赛道：**AI Agent 赛道**（支持 Google Antigravity · OpenAI Codex · Claude Code · Trae · WorkBuddy 等主流 Agent 宿主）
+### **别再用 AI 盲画「0-DRC 废板」了。**
+**给 AI 装上芯片级预审门禁、物理场守卫与任意工程一键 1016-DPI 3D PBR 审板台。**
+
+<p>
+  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.0 通用物理审计与 3D 审板引擎</b>
+</p>
 
 [![CI](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](requirements.txt)
-[![JLCEDA Pro CLI](https://img.shields.io/badge/JLCEDA%20Pro%20CLI-v4.1.128-orange.svg)](https://lceda.cn/page/download)
+[![Cases](https://img.shields.io/badge/Automated%20Suite-7%2F7%20PASS-10b981.svg)](#五7-大可运行自动化测试案例含-10-类确定性故障守卫)
+[![Fault Guards](https://img.shields.io/badge/Negative%20Controls-10%2F10%20Caught-ff4f00.svg)](cases/04_fault_injection_guard/README.md)
+[![JLCEDA CLI](https://img.shields.io/badge/JLCEDA%20Pro%20CLI-v4.1.128-2563eb.svg)](https://lceda.cn/page/download)
+[![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
-![LCEDA AI PCB Studio V3 工业白棚主图](docs/images/Cover_Studio_V3_16x9.png)
+<p>
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>🚀 在线免安装 · 通用 3D PBR 审板展厅总入口</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_fk723_4layer.html"><b>🧊 4 层雷达板 3D 内电爆炸 + 报错飞镜</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html"><b>🎬 Studio V3 白棚 9 幕交互展厅</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><b>📺 76.8s 1080p 成片</b></a>
+</p>
+
+<img src="docs/images/Cover_Studio_V3_16x9.png" alt="LCEDA AI PCB Studio 工业白棚主图" width="96%" />
+
+</div>
 
 ---
 
-## 1. 解决什么真实工程痛点？
+## 一、30 秒看懂：为什么值得给它点一颗 ⭐ Star？
 
-用大模型直接驱动嘉立创 EDA 专业版 CLI（`lceda-pro`）画板时，普遍存在 4 个高频翻车痛点：
+用大模型直连嘉立创 EDA CLI（`lceda-pro`）画 PCB 时，**最危险的不是报错，而是「官方 DRC 报 0 错误，打样回来却直接翻车」**：
 
-1. **盲写原理图与封装幻觉**：不核对数据手册与排母正反序就直接写工程，导致引脚镜像错位、电源极性反接、连接器方向冲突。
-2. **「0 DRC ≠ 能打板」的 AI 走线反例**：官方 DRC 不拦截 2/4 层盘中孔（Via-in-Pad）、穿阻容腹下走线、非 45° 长斜线、铺铜未重建空心框（缺 `G36*`）、无碰撞丝印缺失等问题。
-3. **无头保存静默丢盘与循环论证**：CLI `save() === true` 不等于磁盘落盘成功；仅靠自洽脚本容易出现「永远报 PASS」的假绿灯。
-4. **缺少面向工程师与审板者的直观 3D/装配验证界面**：纯终端 JSON 日志难以快速目检阻焊开窗、铜箔铺铜连通、丝印避让与多层叠层结构。
+- **引脚镜像与手册幻觉**：AI 不核对数据手册与排母正反序就直接写工程，120 脚核心板插反即报废；
+- **「0 DRC 废板」十大反例**：官方默认 DRC 不拦截 2/4 层盘中孔（Via-in-Pad）、穿阻容腹下走线、接点向外 45° 酸蚀锐角、未重建空心铜皮（Gerber 里 0 个 `G36*`）、电源载流不足与内层平面污染；
+- **纯黑终端 JSON 反人类**：审板时盯着几百行坐标日志，根本不知道哪根线违例、哪颗电容没焊、内层铜皮有没有被割断。
 
-**LCEDA AI PCB Studio** 提供从 **Phase 0 规格与 HTML 交互预审 → `lceda-pro` CLI 绘板与 0-DRC 落盘 → 三态严格制造审计与故障注入验证 → 真实 1016-DPI RS-274X Gerber 驱动 Three.js PBR 3D 交互展厅与无版权成片渲染** 的完整闭环：
+**LCEDA AI PCB Studio 把「画板前防幻觉 → 画板中严门禁 → 画板后物理审计 → 任意工程一键 3D 审板交付」打通成一套开源、零构建、可跨宿主挂载的 AI 硬件工程底座：**
+
+| 核心能力 | 传统裸 AI / 纯终端脚本 | **LCEDA AI PCB Studio (v2.0)** |
+| :--- | :--- | :--- |
+| **Phase 0 防幻觉** | 拿到需求直接写 `.eprj3`，错脚靠肉眼碰运气 | 强制芯片手册核对 + **0/N 引脚数值校验 + 交互式单文件 HTML 预审**，签字后再动 EDA |
+| **底层 `.epcb2` 解析** | 依赖手工导出 JSON 或直接数行（含已删墓碑误差） | **零外部依赖直读原生 `.epcb2` 多区段格式**，精确重放删除墓碑并还原全板毫米级世界坐标焊盘与走线 |
+| **物理与几何深审** | 只看官方 DRC = 0，漏掉载流/酸蚀/盘中孔/穿阻容 | **IPC-2152 载流温升 + 接点向外锐角 + 2/4L 盘中孔 + 阻容穿线 + 4L 内层参考面 + 差分/开尔文等长**，附 2D 红圈诊断 SVG |
+| **反循环论证守卫** | 审计脚本自洽，缺文件也容易虚报 `PASS` | 严格 **PASS / FAIL / UNMEASURED** 三态裁决 + **10 类确定性故障注入负对照（10/10 拦截）** |
+| **3D 视觉与装配交付** | 只有黑底终端 JSON，缺少直观审板与焊接辅助 | **一条命令输入任意 `.eprj3` + Gerber ZIP → 3 秒生成单文件 3D PBR 审板台 + 交互 iBOM + 点击报错 3D 飞镜定位** |
+
+### 真实工程视觉实证（全部由本仓库真实 `.eprj3` 与 Gerber 自动产出）
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/v3_hero_wipe_drc0.png" alt="真实异常自愈 DRC 6->0" /><br/>
+      <b>真实异常自愈：J1 Type-C 槽孔冲突 DRC 6 → 0 + 保存重开独立回读</b>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/v3_hero_white_explode.png" alt="白棚 5 层真实 Gerber 爆炸图" /><br/>
+      <b>1016-DPI 真实 Gerber 驱动：白棚 5 层铜箔/阻焊/过孔柱爆炸透视</b>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/fk723_pcb_v2_all.png" alt="FK723 4 层雷达底板" /><br/>
+      <b>4 层 96×78mm STM32H723 + 4D 雷达扩展底板（120/120 脚核对 · In1/In2 完整平面）</b>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/images/fk723_physics_diag.svg" alt="物理审计 2D 红圈诊断 SVG" /><br/>
+      <b>physics_audit.py 自动产出 2D 红圈诊断 SVG（精准揪出 CAN_H/CAN_L 1.06mm 偏差）</b>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 二、系统架构与全链路数据流
 
 ```mermaid
 flowchart LR
-    P0["Phase 0 芯片手册与 0/N 引脚核对<br/>HTML-First 交互预审门禁"] --> S1["AI Agent Skill + lceda-pro CLI<br/>原理图与 PCB 0-DRC 落地"]
-    S1 --> A1["保存 → 关闭 → 独立重开回读<br/>eprj3_audit.py 三态制造审计"]
-    A1 --> F1["Fault-Injection 负对照守卫<br/>5 类真实故障确定性拦截"]
-    A1 --> R1["gerber_to_pbr.py 1016-DPI 光栅化<br/>7 层实板铜皮/阻焊/丝印/钻孔"]
-    R1 --> V1["Three.js PBR 3D 交互展厅<br/>白棚 Studio V3 / 黑金 Cinema V2 / 自动出片"]
-```
-
-### 真实实板与异常自愈视觉成果
-
-| 真实异常自愈对照（`J1` 槽孔冲突 `DRC 6 → 0`） | 白棚 5 层 1016-DPI 真实 Gerber 爆炸解构 | 4 层 STM32H723 + 4D 雷达扩展底板（`96×78mm`） |
-| :---: | :---: | :---: |
-| ![DRC 6 to 0 Self-Heal](docs/images/v3_hero_wipe_drc0.png) | ![White Studio 5-Strata Explode](docs/images/v3_hero_white_explode.png) | ![FK723 4-Layer PCB](docs/images/fk723_pcb_v2_all.png) |
-
----
-
-## 2. 演示视频与交互式 3D 展厅
-
-- **76.8s 工业白棚主推演示成片（Studio V3 · 1080p 30fps · 原创 125 BPM Python DSP 无版权配乐）**：已分离存放在独立孤儿分支 [`media`](https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media)（保持 `main` 主分支轻量至 ~23 MB 秒级克隆），亦可在本机运行 `python tools/render_studio_video.py` 一键复现。
-- **在线/本地零依赖交互展厅**：运行下方命令即可在浏览器自由拖拽时间轴、交互查看白棚 Studio V3、黑金 Cinema V2、官方原理图审查 HTML 及全部 3 块板的 Phase 0 HTML 预审页（Three.js 通过 CDN 自动加载，无需 `npm install`）：
-
-```bash
-python tools/studio_server.py
+    P0["Phase 0 芯片手册与 0/N 引脚表<br/>HTML-First 交互预审签字"] --> S1["AI Agent Skill + lceda-pro CLI<br/>原理图联审 & 0-DRC 落盘"]
+    S1 --> A1["保存 → 关闭 → 独立重开回读<br/>eprj3_audit.py 三态制造签核"]
+    S1 --> P1["physics_audit.py 原生 .epcb2 解析<br/>IPC-2152 / 锐角 / 盘中孔 / 穿阻容 / 差分 / SVG"]
+    A1 --> F1["10 类确定性故障注入守卫<br/>打破循环论证 · 杜绝假绿灯"]
+    P1 --> B3["build_3d_studio.py 通用生成器<br/>任意板卡 3 秒产出 3D PBR + iBOM + 报错飞镜 HTML"]
+    A1 --> R1["gerber_to_pbr.py 1016-DPI 光栅化<br/>7 层实板贴图 + 纯 DSP 无版权视频渲染"]
 ```
 
 ---
 
-## 3. 快速安装与 3 步复现
+## 三、作者工程手记 · 真实踩坑与架构演进（Human-in-the-Loop）
 
-### 环境要求
+> 这不是一个套壳生成的“一次性演示脚本”，仓库里的每一条硬约束、每一行解析逻辑，都来自我用 AI 驱动 `lceda-pro` 画真实板卡时亲手踩过的坑：
 
-- Python `3.11+`（Windows / Linux / macOS 均可运行离线审计、故障注入与 1016-DPI 光栅化）
-- 如需驱动原生 `.eprj3` 实时写盘与官方 DRC：安装 **嘉立创 EDA 专业版 CLI `v4.1.128+`**（[官方下载](https://lceda.cn/page/download)）
-- 如需本地重渲 1080p 演示视频：安装 Chrome / Edge / Chromium
+1. **为什么死磕「先出 HTML 预审，再动嘉立创 EDA」？**  
+   画 4 层 STM32H723 + 4D 毫米波雷达扩展底板（Case 3）时，核心板双排 `2×30P` 排母旋转 180° 后奇偶排极易整体镜像，雷达 `MX1.25-8P` 线束又区分同面正线与异面反线。第一次让 AI 直接进 EDA 画，几乎踩中引脚序与供电裕量暗雷。之后我彻底改了流程：**严禁 AI 跳过人工确认直接改工程**，必须先做 120/120 引脚数值核对表 + 生成可交互的单文件 HTML 预审页，我亲自核对完板框投影与接口朝向再放行 CLI。
+2. **为什么把「墓碑日志重放 + 重启回读」做成硬门禁？**  
+   实测嘉立创专业版 `v4.1.128` 无头 CLI 时，先后踩中三个极隐蔽的工程坑：① `save() === true` 不等于磁盘可靠落盘，必须强制「保存 → 关闭 → 独立重开 → 回读严格 DRC」；② 铺铜图元创建后若未触发实心重建，导出的 Gerber 里只有空心边框（`G36* = 0`），直接投板会变成无地平面废板；③ `.epcb2` 是多区段追加日志，删掉的旧走线以空载荷墓碑留在文件里，简单正则统计会严重失真——所以我直接写了完整的 `.epcb2` 多区段状态机解析器（连内嵌 `FOOTPRINT` 局部焊盘库一并还原到毫米级世界坐标）。
+3. **为什么从「只做单板视频」升级到「任意板卡一键 3D 报错飞镜审板台」？**  
+   早期做完 Matrix V2 白棚 76.8s 演示片后，我自己复盘发现：如果 3D 展厅只写死给 555 矩阵板，评委和其他开发者根本没法拿它审自己的板子！而且我自己写完 `OUTWARD_ACUTE_ANGLE` 接点向外锐角检测、在矩阵板上第一次跑时，四角一下子爆出 **66 条警告**——用刚做好的 3D 飞镜点进去一看，才发现 64 条都是我自己特意设计的 **M3 接地安装孔 8 孔星形地环**！立刻给物理引擎补上「M3 接地星形辐射孔豁免规则」，警告瞬间从 66 条精准收敛为 2 条真实 GND 拐角隐患，也在 FK723 四层板上零配置直接抓出了 `CAN_H / CAN_L` 1.06mm 等长偏差。
+4. **为什么 555 只是热身基线，下一步正攻坚 6 层高难旗舰板？**  
+   555 呼吸灯是赛事第一步的官方练手题，留作轻量回归案例很合适，但技术含金量远不够打硬仗。目前 v2.0 通用物理审计与 3D 审板台底座已就绪，下一里程碑正在按 Phase 0 严谨推进 **Case 0：6 层 `50×50mm` 100W USB-C PD 3.1 双向升降压智能数控电源（STM32G431CBU6 原生 UCPD + SC8815 四管同步升降压 + INA226 4 线开尔文采样 + 90Ω USB 差分 + 三地单点汇接）**，并将在 2027-02-12 截止前持续提交开发记录与多厂商模型复测结果。
 
-### 安装步骤
+---
+
+## 四、1 分钟极速复现（任何电脑 / 零 npm 安装）
+
+### 1. 克隆并安装 Python 依赖
 
 ```bash
 git clone https://github.com/xysx90301-code/lceda-ai-pcb-studio.git
@@ -69,91 +115,90 @@ cd lceda-ai-pcb-studio
 pip install -r requirements.txt
 ```
 
-### 挂载为 AI Agent Skill
-
-将 [`skills/lceda-ai-pcb-studio/`](skills/lceda-ai-pcb-studio/) 复制到您所用 Agent 宿主的 Skills 目录即可直接调用（例如 `~/.agents/skills/lceda-ai-pcb-studio/` 或 `~/.codex/skills/lceda-ai-pcb-studio/`）。
-
----
-
-## 4. 5 个可运行自动化测试案例（含 3 套真实 0-DRC 工程 + 故障注入负对照）
-
-一键运行全部 5 个测试案例：
+### 2. 一键跑通全部 7 项自动化验证与 10 类故障注入守卫
 
 ```bash
+python tools/check_no_secrets.py
 python tools/verify_cases.py --case all
 ```
 
-也可以按单个案例独立复现并查看预期结果：
-
-| 案例编号 | 类别与目标 | 运行命令 | 实测预期结果 |
-| :---: | :--- | :--- | :--- |
-| **Case 1** | **2 层 60×35mm 矩阵呼吸灯板**（`BREATH_555_MATRIX_V2` · 含真实 `DRC 6→0` 自愈 + 官方原理图审查 HTML + 7 层 1016-DPI 贴图） | `python tools/verify_cases.py --case matrix_v2` | `[PASS] Case 1 (matrix_v2): 60.0x35.0mm 2L .eprj3 + Gerber (G36 Top=5/Bot=1, vias=71), DRC 6->0 (passed), 57 comps, matrix_pitch=[4.8, 4.8, 4.8]mm, via_in_pad=0, non45=0, 7x 2400x1400 PBR textures.` |
-| **Case 2** | **2 层 52×45mm 环形呼吸灯板**（`BREATH_555_V1` · 完整 `.eprj3` + Gerber + BOM/PnP + Phase 0 HTML） | `python tools/verify_cases.py --case ring_v1` | `[PASS] Case 2 (ring_v1): 52.0x45.0mm 2L .eprj3 + Gerber (G36 Top=14/Bot=2, vias=127), BOM (29 rows) & PnP (57 rows) + Phase 0 HTML verified.` |
-| **Case 3** | **4 层 96×78mm STM32H723 + 4D 雷达扩展底板**（`FK723_ExpBoard` · 120/120 脚核对 · `In1` 完整 GND + `In2` 3V3 平面） | `python tools/verify_cases.py --case fk723_4layer` | `[PASS] Case 3 (fk723_4layer): 96.0x78.0mm 4L .eprj3 + Gerber (G36 Top=34/In1=1/In2=1/Bot=41, vias=81), BOM (11 rows) & PnP (18 rows) + V2 HTML preview verified.` |
-| **Case 4** | **异常处理与负对照守卫**（确定性注入 5 类故障：剥离 `G36*` 实心铺铜、缺失 `.GKO`、非 45° 走线、2 层盘中孔、缺 BOM/PnP 触发 `UNMEASURED`） | `python tools/verify_cases.py --case fault_guard` | `[PASS] Case 4 (fault_guard): 5/5 negative controls verified — caught empty G36* pour, missing GKO layer, non-45° trace, 2L Via-in-Pad, and enforced tri-state UNMEASURED gate when BOM/PnP missing.` |
-| **Case 5** | **真实 RS-274X Gerber → 1016-DPI PBR 7 层实时光栅化**（任意板框自动识别） | `python tools/verify_cases.py --case gerber_pbr` | `[PASS] Case 5 (gerber_pbr): live 1016-DPI rasterization succeeded -> 2400x1400 px, 7 PBR masks + composite preview, drill_hits=154.` |
-
-### 其他常用工具命令
+### 3. 给你的任意板卡一键生成交互式 3D PBR + iBOM + 报错飞镜审板台
 
 ```bash
-# 对任意案例目录执行严格三态制造审计（输出 JSON，含 SHA-256 与 G36*/钻孔统计）
-python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
-python tools/eprj3_audit.py --case cases/03_fk723_radar_4layer --strict
+# 以 4 层 STM32H723 雷达板为例（3 秒内生成单文件 455 KB 交互 HTML，含真实 In1/In2 内电层爆炸）
+python tools/build_3d_studio.py --case cases/03_fk723_radar_4layer --out tmp/my_3d_review.html
 
-# 将任意嘉立创 Gerber ZIP 光栅化为 7 层 1016-DPI PBR 贴图 + 正反面合成预览图
-python tools/gerber_to_pbr.py --gerber cases/03_fk723_radar_4layer/outputs/FK723_ExpBoard_Gerber.zip --out tmp/fk723_pbr --preview
+# 同时输出 IPC-2152 载流/几何物理审计 JSON 与 2D 红圈诊断 SVG
+python tools/physics_audit.py --case cases/03_fk723_radar_4layer --budget 5V=1.5 --budget 3V3=1.0 --svg tmp/diag.svg
 
-# 仓库敏感信息、密钥与本机硬编码路径零容忍扫描（已接入 GitHub Actions CI）
-python tools/check_no_secrets.py
-
-# 启动交互式 3D PBR 展厅与 Phase 0 预审导航站
+# 启动本地展厅导航站（自动在浏览器打开全部 3D 审板台、白棚 V3、官方原理图审查与 Phase 0 预审）
 python tools/studio_server.py
-
-# （可选）使用本机 Chrome CDP + FFmpeg 一键重渲 76.8s 1080p Studio V3 成片
-python tools/render_studio_video.py --out out_render/BREATH_555_Matrix_Studio_V3.mp4
 ```
 
----
+### 4. 挂载为 AI Agent Skill
 
-## 5. 目标验收表与多厂商大模型实测矩阵
-
-- **加权目标验收表（P0 85% + P1 15%，严格三态裁决）**：详见 [**ACCEPTANCE.md**](ACCEPTANCE.md)（当前核心 P0 目标 **85% / 85% 全部达成**，综合加权完成度 **90%**，所有未完成项如实标为 `UNMEASURED`）。
-- **多厂商模型实测兼容矩阵**：详见 [**docs/multi_model_eval.md**](docs/multi_model_eval.md)（当前已完成 **Google Gemini** 与 **OpenAI Codex** 两家厂商实测留证，并附统一提示词与离线验收脚本供跨厂商扩展评测）。
-- **现有局限与诚实声明**：详见 [**docs/limitations.md**](docs/limitations.md)（含封装固有极限间距说明、原理图低风险启发式告警解释、以及当前尚未覆盖物理打样通电实拍的边界说明）。
+将 [`skills/lceda-ai-pcb-studio/`](skills/lceda-ai-pcb-studio/) 复制到您所用 Agent 宿主的 Skills 目录（支持 Google Antigravity、OpenAI Codex、Claude Code、Trae、WorkBuddy 等）即可直接启用全套 Phase 0–4 绘板与审板门禁。
 
 ---
 
-## 6. 仓库目录结构
+## 五、7 大可运行自动化测试案例（含 10 类确定性故障守卫）
+
+全部 7 个测试案例已在 GitHub Actions（Python 3.11 / 3.12）双矩阵全绿通过，单命令均可独立复现：
+
+| 案例编号 | 覆盖维度与工程对象 | 运行命令 | 实测预期结果 |
+| :---: | :--- | :--- | :--- |
+| **Case 1** | **2 层 60×35mm 矩阵板**（`BREATH_555_MATRIX_V2` · 真实 `DRC 6→0` 自愈 + 官方原理图审查 0 P0/0 P1 + 7 层 1016-DPI PBR） | `python tools/verify_cases.py --case matrix_v2` | `[PASS] Case 1 (matrix_v2): 60.0x35.0mm 2L .eprj3 + Gerber (G36 Top=5/Bot=1, vias=71), DRC 6->0 (passed), 57 comps, matrix_pitch=[4.8, 4.8, 4.8]mm, via_in_pad=0, non45=0, 7x 2400x1400 PBR textures.` |
+| **Case 2** | **2 层 52×45mm 环形板**（`BREATH_555_V1` · 127 过孔 + Gerber/BOM/PnP + Phase 0 HTML） | `python tools/verify_cases.py --case ring_v1` | `[PASS] Case 2 (ring_v1): 52.0x45.0mm 2L .eprj3 + Gerber (G36 Top=14/Bot=2, vias=127), BOM (29 rows) & PnP (57 rows) + Phase 0 HTML verified.` |
+| **Case 3** | **4 层 96×78mm STM32H723 + 4D 雷达底板**（`FK723_ExpBoard` · 120/120 脚核对 · `In1` GND / `In2` 3V3 完整实心平面） | `python tools/verify_cases.py --case fk723_4layer` | `[PASS] Case 3 (fk723_4layer): 96.0x78.0mm 4L .eprj3 + Gerber (G36 Top=34/In1=1/In2=1/Bot=41, vias=81), BOM (11 rows) & PnP (18 rows) + V2 HTML preview verified.` |
+| **Case 4** | **CAM 与三态故障注入守卫（5/5 负对照）**：剥离 `G36*` 空铜皮、缺 `.GKO`、非 45° 线、2L 盘中孔、缺 BOM 强制 `UNMEASURED` | `python tools/verify_cases.py --case fault_guard` | `[PASS] Case 4 (fault_guard): 5/5 negative controls verified — caught empty G36* pour, missing GKO layer, non-45° trace, 2L Via-in-Pad, and enforced tri-state UNMEASURED gate when BOM/PnP missing.` |
+| **Case 5** | **1016-DPI RS-274X Gerber → 7 层 PBR 实时光栅化**（任意 `.GKO` 板框自动识别） | `python tools/verify_cases.py --case gerber_pbr` | `[PASS] Case 5 (gerber_pbr): live 1016-DPI rasterization succeeded -> 2400x1400 px, 7 PBR masks + composite preview, drill_hits=154.` |
+| **Case 6** | **原生 `.epcb2` 物理深审与 5 类物理故障注入（总计 10/10 负对照）**：IPC-2152 载流超限、4L 内电层信号污染、接点向外锐角、阻容腹下穿线、差分对偏差 + SVG 诊断 | `python tools/verify_cases.py --case physics_guard` | `[PASS] Case 6 (physics_guard): real 4L/2L IPC-2152 & geometry baselines PASS + 5/5 injected physics faults caught (IPC-2152 undersized, 4L inner-plane signal, outward acute trap, R-passthrough, diff-pair skew) + SVG diagnostic verified.` |
+| **Case 7** | **通用任意板卡 3D PBR + iBOM HTML 生成器端到端实测**（4 层含双内电铜皮实时打包） | `python tools/verify_cases.py --case studio_gen` | `[PASS] Case 7 (studio_gen): live universal 3D PBR + iBOM HTML generated for 4L board (566.4 KB, 2 real inner copper planes, 18 3D comps, 81 vias).` |
+
+---
+
+## 六、评委核验直达索引（目标验收表 / 多模型实测 / 诚实边界）
+
+- 📋 **加权目标验收表（P0 85% + P1 15%，严格三态裁决）**：[**ACCEPTANCE.md**](ACCEPTANCE.md)（核心 P0 目标已全额达成，未完成进阶项如实标注 `UNMEASURED`）
+- 🤖 **多厂商大模型实测兼容矩阵**：[**docs/multi_model_eval.md**](docs/multi_model_eval.md)（当前实测记录覆盖 Google Gemini 与 OpenAI Codex 2 家厂商，含统一可复现评测协议）
+- ⚖️ **诚实局限与工程边界声明**：[**docs/limitations.md**](docs/limitations.md)（明确标注封装固有间距、低风险原理图启发式提示、以及实物打样与更多模型厂商仍在推进中的现状）
+- 🎬 **演示成片与一键重渲**：成品 76.8s 1080p 白棚视频归档于独立孤儿分支 [**`media`**](https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media)；如需本机纯 Python DSP 无版权重渲，运行 `python tools/render_studio_video.py`。
+
+---
+
+## 七、仓库结构与关键交付物 SHA-256
 
 ```text
 lceda-ai-pcb-studio/
 ├── README.md                              # 参赛主文档（含 #嘉立创EDA AI生态热身赛）
-├── ACCEPTANCE.md                          # 加权目标验收表与 SHA-256 佐证清单
-├── LICENSE                                # MIT 开源协议
-├── requirements.txt                       # Python 依赖清单
-├── .github/workflows/ci.yml               # GitHub Actions 自动化回归 CI（Python 3.11 / 3.12）
-├── skills/lceda-ai-pcb-studio/            # 可直接挂载的 AI Agent Skill 与提示词/知识库
-├── tools/                                 # 便携化审计、1016-DPI PBR 光栅化、5 案例测试、展厅与视频渲染工具
-├── studio/                                # 交互式 3D PBR 展厅（Studio V3 白棚 / Cinema V2 黑金 + 1016-DPI 贴图）
-├── cases/
-│   ├── 01_breath555_matrix_v2/            # Case 1：2 层 60×35mm 矩阵板原生 .eprj3 + Gerber/BOM/PnP + 原理图审查
-│   ├── 02_breath555_ring_v1/              # Case 2：2 层 52×45mm 环形板原生 .eprj3 + Gerber/BOM/PnP + Phase 0 HTML
-│   ├── 03_fk723_radar_4layer/             # Case 3：4 层 96×78mm STM32H723 雷达底板原生 .eprj3 + 4L Gerber/BOM/PnP
-│   └── 04_fault_injection_guard/          # Case 4：5 类故障注入负对照守卫说明
-└── docs/                                  # 展示图、多模型实测矩阵、局限性边界文档
+├── ACCEPTANCE.md                          # 加权目标验收表与三态核验记录
+├── .github/workflows/ci.yml               # Python 3.11 / 3.12 自动回归 + 隐私/物理审计 CI
+├── skills/lceda-ai-pcb-studio/            # 可挂载 AI Agent Skill、知识库与 4 阶段提示词模板
+├── tools/
+│   ├── eprj3_audit.py                     # .eprj3 / Gerber / BOM / PnP 三态制造签核器
+│   ├── physics_audit.py                   # 原生 .epcb2 多区段解析 + IPC-2152/锐角/穿阻容/内电/差分物理审计 + 2D SVG
+│   ├── build_3d_studio.py                 # 任意板卡一键生成单文件 3D PBR + iBOM + 3D 报错飞镜审板台
+│   ├── gerber_to_pbr.py                   # 通用 RS-274X Gerber -> 7 层 1016-DPI PBR 贴图光栅化器
+│   ├── verify_cases.py                    # 7 项自动化测试案例 + 10 类故障注入负对照验收集
+│   ├── studio_server.py                   # 零配置本地展厅服务器
+│   ├── render_studio_video.py             # 纯 Python DSP 125 BPM 无版权配乐 + Chrome CDP 1080p 成片渲染器
+│   └── check_no_secrets.py                # 仓库隐私/密钥/本机绝对路径扫描（接入 CI）
+├── studio/                                # GitHub Pages 线上交互展厅（3 套自动生成 3D 审板台 + Studio V3 / Cinema V2）
+├── cases/                                 # 3 套完整 0-DRC 原生 .eprj3 工程 + 故障注入守卫（规划新增 Case 0 6L PD100W）
+└── docs/                                  # 展示图、2D 物理诊断 SVG、多模型矩阵与局限性声明
 ```
-
----
-
-## 7. 关键交付物 SHA-256 校验表
 
 | 交付物 | 路径 | SHA-256 |
 | :--- | :--- | :--- |
 | Case 1 制造 Gerber（2L 60×35mm） | `cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Gerber.zip` | `5060617385E105486FD18789588414AB188CADCD1CB3AAB3E33E36C3E31689A9` |
-| Case 1 BOM / PnP | `cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_BOM.csv` / `PnP.csv` | `3A0B1C80...EFA20` / `D53E4BF8...65DA3` |
 | Case 2 制造 Gerber（2L 52×45mm） | `cases/02_breath555_ring_v1/outputs/BREATH_555_V1_Gerber.zip` | `D1F5E581AAA42C96BE4B58BA0D6070BC965B1F6B64D3C7BF7C75A19BE19D8848` |
 | Case 3 制造 Gerber（4L 96×78mm） | `cases/03_fk723_radar_4layer/outputs/FK723_ExpBoard_Gerber.zip` | `7BF929AA5D530BD06DB0A3D8818E50305C57F3E21CEC51B3A86DBD5466867ACB` |
 
 ---
 
-> 本项目为 **#嘉立创EDA AI生态热身赛** 参赛开源作品，遵循 MIT 协议开源，欢迎 Star、Fork、试用反馈与 PR 贡献。
+<div align="center">
+
+**如果这套「AI 防幻觉 + 物理审计 + 任意工程一键 3D PBR 审板台」对你的硬件开发有帮助，欢迎点一颗 ⭐ Star 支持！**  
+**#嘉立创EDA AI生态热身赛** · MIT License
+
+</div>
