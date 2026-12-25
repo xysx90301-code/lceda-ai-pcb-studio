@@ -1,0 +1,105 @@
+{
+  "name": "BREATH_555_V1",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-20 12:39:40",
+  "updated_at": "2026-12-20 12:39:40",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "BREATH-555 Pro V1.2: Type-C 5V + TP4056 + DW01A/FS8205A + Power-Path + 3.3V LDO + TLC555 8-LED Breathing Badge",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "26a9efb447cffbf3",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "ab452143b94218ad": {
+        "uuid": "ab452143b94218ad",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "69cd0e0861ed287d": {
+        "uuid": "69cd0e0861ed287d",
+        "name": "Schematic1",
+        "board": "ab452143b94218ad",
+        "source": "",
+        "version": "1797744195099",
+        "updateTime": 1797744195099
+      }
+    },
+    "sheets": {
+      "970d7c0bb93d37bc": {
+        "uuid": "970d7c0bb93d37bc",
+        "title": "1_PWR",
+        "schematic_uuid": "69cd0e0861ed287d",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797744193118",
+        "updateTime": 1797744193118
+      },
+      "f19e6a2c13ebeb68": {
+        "uuid": "f19e6a2c13ebeb68",
+        "title": "2_BREATH_LED",
+        "schematic_uuid": "69cd0e0861ed287d",
+        "zIndex": 2,
+        "source": "",
+        "version": "1797744195099",
+        "updateTime": 1797744195099
+      }
+    },
+    "pcbs": {
+      "7e291d46e2e7638d": {
+        "uuid": "7e291d46e2e7638d",
+        "title": "PCB1",
+        "board": "ab452143b94218ad",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1797756803203",
+        "updateTime": 1797756803203
+      }
+    },
+    "panels": {
+      "e1116cfa478ea2ea": {
+        "uuid": "e1116cfa478ea2ea",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "26a9efb447cffbf3",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}
