@@ -28,8 +28,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from tools.build_3d_studio import build_3d_studio_html
 from tools.eprj3_audit import audit_cad_geometry, audit_case_dir, audit_gerber_zip
 from tools.gerber_to_pbr import rasterize_gerber_zip
+from tools.physics_audit import parse_epcb2, render_diagnostic_svg, run_physics_audit
 
 
 def case_matrix_v2() -> bool:
@@ -195,11 +197,95 @@ def case_gerber_pbr() -> bool:
     return True
 
 
+def case_physics_guard() -> bool:
+    """Deep physical/electrical audit on all 3 boards + 5 injected physics negative controls (total 10 fault guards)."""
+    fk_epcb2 = ROOT / "cases" / "03_fk723_radar_4layer" / "project" / "pcb" / "PCB1.epcb2"
+    m2_epcb2 = ROOT / "cases" / "01_breath555_matrix_v2" / "project" / "pcb" / "PCB1.epcb2"
+
+    fk_board = parse_epcb2(fk_epcb2)
+    fk_audit = run_physics_audit(fk_board, power_budgets_a={"5V": 1.5, "3V3": 1.0})
+    assert fk_audit["verdict"] == "PASS" and fk_audit["summary"]["p0_blocking"] == 0, fk_audit
+    assert fk_audit["power_rails_ipc2152"]["5V"]["ipc2152_max_amp_dt20c"] >= 2.5
+
+    m2_board = parse_epcb2(m2_epcb2)
+    m2_audit = run_physics_audit(m2_board, power_budgets_a={"VBUS": 1.0, "VBAT": 1.0})
+    assert m2_audit["verdict"] == "PASS" and m2_audit["summary"]["p0_blocking"] == 0, m2_audit
+
+    # Physics Fault 1: Undersized 5V power trace vs 2.5A IPC-2152 budget
+    b1 = copy.deepcopy(fk_board)
+    b1["traces"].append({"id": "f_amp", "net": "5V", "layer": 1, "x1": 10.0, "y1": 10.0, "x2": 20.0, "y2": 10.0, "width_mm": 0.20, "length_mm": 10.0})
+    r1 = run_physics_audit(b1, power_budgets_a={"5V": 2.5})
+    assert r1["verdict"] == "FAIL" and any(f["code"] == "IPC2152_AMPACITY_UNDERSIZED" for f in r1["findings"]), r1
+
+    # Physics Fault 2: Signal trace polluting 4L inner reference plane (In1, layerId=15)
+    b2 = copy.deepcopy(fk_board)
+    b2["traces"].append({"id": "f_in1", "net": "SPI2_SCK", "layer": 15, "x1": 15.0, "y1": 15.0, "x2": 25.0, "y2": 15.0, "width_mm": 0.25, "length_mm": 10.0})
+    r2 = run_physics_audit(b2)
+    assert r2["verdict"] == "FAIL" and any(f["code"] == "INNER_PLANE_SIGNAL_TRACE" for f in r2["findings"]), r2
+
+    # Physics Fault 3: Acute 45° outward-ray acid trap on a signal junction
+    b3 = copy.deepcopy(fk_board)
+    b3["traces"].extend([
+        {"id": "f_ac1", "net": "SIG_TEST", "layer": 1, "x1": 30.0, "y1": 30.0, "x2": 36.0, "y2": 30.0, "width_mm": 0.25, "length_mm": 6.0},
+        {"id": "f_ac2", "net": "SIG_TEST", "layer": 1, "x1": 30.0, "y1": 30.0, "x2": 34.0, "y2": 34.0, "width_mm": 0.25, "length_mm": 5.657},
+    ])
+    r3 = run_physics_audit(b3)
+    assert any(f["code"] == "OUTWARD_ACUTE_ANGLE" and f["net"] == "SIG_TEST" for f in r3["findings"]), r3
+
+    # Physics Fault 4: Same-layer alien trace passing between two SMD pads of a 2-pin resistor
+    b4 = copy.deepcopy(m2_board)
+    r_target = next(c for c in b4["components"] if re.match(r"^R\d+$", c["des"]) and len([p for p in c["pads"] if p["hole"] == 0]) == 2)
+    p1, p2 = [p for p in r_target["pads"] if p["hole"] == 0][:2]
+    mx, my = (p1["x"] + p2["x"]) * 0.5, (p1["y"] + p2["y"]) * 0.5
+    dx, dy = p2["x"] - p1["x"], p2["y"] - p1["y"]
+    nx, ny = -dy, dx
+    b4["traces"].append({"id": "f_pt", "net": "ALIEN_CLK", "layer": p1["layer"], "x1": mx - nx, "y1": my - ny, "x2": mx + nx, "y2": my + ny, "width_mm": 0.20, "length_mm": 2.0})
+    r4 = run_physics_audit(b4)
+    assert any(f["code"] == "COMPONENT_PASSTHROUGH" and f.get("designator") == r_target["des"] for f in r4["findings"]), r4
+
+    # Physics Fault 5: High-speed differential pair skew > 1.0 mm
+    b5 = copy.deepcopy(fk_board)
+    b5["traces"].extend([
+        {"id": "f_dp", "net": "USB_DP", "layer": 1, "x1": 40.0, "y1": 40.0, "x2": 50.0, "y2": 40.0, "width_mm": 0.25, "length_mm": 10.0},
+        {"id": "f_dm", "net": "USB_DM", "layer": 1, "x1": 40.0, "y1": 41.0, "x2": 53.0, "y2": 41.0, "width_mm": 0.25, "length_mm": 13.0},
+    ])
+    r5 = run_physics_audit(b5)
+    assert any(f["code"] == "DIFF_PAIR_SKEW" and "USB_DP" in f["net"] for f in r5["findings"]), r5
+
+    with tempfile.TemporaryDirectory(prefix="lceda_svg_") as td:
+        svg_p = Path(td) / "diag.svg"
+        render_diagnostic_svg(fk_board, fk_audit, svg_p)
+        assert svg_p.is_file() and "<svg" in svg_p.read_text(encoding="utf-8")
+
+    print(
+        "[PASS] Case 6 (physics_guard): real 4L/2L IPC-2152 & geometry baselines PASS + 5/5 injected physics faults caught "
+        "(IPC-2152 undersized, 4L inner-plane signal, outward acute trap, R-passthrough, diff-pair skew) + SVG diagnostic verified."
+    )
+    return True
+
+
+def case_studio_gen() -> bool:
+    """Live end-to-end Universal Any-Board 3D PBR + iBOM + 3D-Audit-Pin Workbench HTML generator test."""
+    fk_epcb2 = ROOT / "cases" / "03_fk723_radar_4layer" / "project" / "pcb" / "PCB1.epcb2"
+    fk_zip = ROOT / "cases" / "03_fk723_radar_4layer" / "outputs" / "FK723_ExpBoard_Gerber.zip"
+    with tempfile.TemporaryDirectory(prefix="lceda_3d_") as td:
+        out_html = Path(td) / "review_fk723.html"
+        info = build_3d_studio_html(fk_epcb2, fk_zip, out_html, title="FK723 4L CI Smoke", px_per_mm=14.0)
+        assert info["layer_count"] == 4 and info["inner_planes"] == 2 and info["physics_verdict"] == "PASS", info
+        assert out_html.is_file() and out_html.stat().st_size > 100_000
+
+    print(
+        f"[PASS] Case 7 (studio_gen): live universal 3D PBR + iBOM HTML generated for 4L board "
+        f"({info['size_kb']} KB, {info['inner_planes']} real inner copper planes, {info['components']} 3D comps, {info['vias']} vias)."
+    )
+    return True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run LCEDA AI PCB Studio automated verification suite.")
     ap.add_argument(
         "--case",
-        choices=["all", "matrix_v2", "ring_v1", "fk723_4layer", "fault_guard", "gerber_pbr"],
+        choices=["all", "matrix_v2", "ring_v1", "fk723_4layer", "fault_guard", "gerber_pbr", "physics_guard", "studio_gen"],
         default="all",
     )
     args = ap.parse_args()
@@ -210,6 +296,8 @@ def main() -> int:
         "fk723_4layer": case_fk723_4layer,
         "fault_guard": case_fault_guard,
         "gerber_pbr": case_gerber_pbr,
+        "physics_guard": case_physics_guard,
+        "studio_gen": case_studio_gen,
     }
     order = list(runners.keys()) if args.case == "all" else [args.case]
     for name in order:

@@ -29,11 +29,14 @@ jobs:
       - name: Scan repository for secrets and hardcoded local paths
         run: python tools/check_no_secrets.py
 
-      - name: Run all 5 automated hardware & fault-injection test cases
+      - name: Run all 7 automated hardware, physics & 3D studio test cases
         run: python tools/verify_cases.py --case all
 
-      - name: Run CLI auditor JSON smoke test on all 3 real boards
+      - name: Run strict CAM & physics auditors on all 3 real boards
         run: |
           python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
           python tools/eprj3_audit.py --case cases/02_breath555_ring_v1 --strict
           python tools/eprj3_audit.py --case cases/03_fk723_radar_4layer --strict
+          python tools/physics_audit.py --case cases/01_breath555_matrix_v2 --strict
+          python tools/physics_audit.py --case cases/02_breath555_ring_v1 --strict
+          python tools/physics_audit.py --case cases/03_fk723_radar_4layer --strict
