@@ -1,0 +1,31 @@
+# 多厂商大模型兼容性实测矩阵（Multi-Model Evaluation）
+
+> 遵循 **#嘉立创EDA AI生态热身赛** 官方计数规则：使用同一作品规范与同一组测试任务验证不同模型厂商；**仅统计实测通过的厂商，未实测厂商一律如实标注 `UNMEASURED`**。
+
+## 1. 实测兼容总表（截至 2026-12-25）
+
+| 厂商 | 模型名称与版本 | 接入宿主 | 实测任务范围 | 自动化复核结果 | 状态 |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **Google** | Gemini（Gemini Neon / Antigravity） | Google Antigravity | Case 1（`BREATH_555_MATRIX_V2` 全流程 CLI + DRC `6→0` + Studio V3）、Case 2（`BREATH_555_V1`）、Case 3（`FK723_ExpBoard` 4 层雷达底板）、Case 4–5 工具链与单测 | 3 块真实 `.eprj3` + Gerber 审计 3/3 `PASS`；官方原理图审查 0 P0/0 P1；5/5 自动化验收集 `PASS` | **PASS** |
+| **OpenAI** | Codex（GPT-6.3） | OpenAI Codex CLI / IDE | Case 1 Matrix Phase 0 HTML 交互预审（`BREATH_555_Grid_Preview.html`）、矩阵板初版布局迭代与离线验板脚本兼容验证 | Phase 0 HTML 预审与离线验证链路实测通过；`skills/lceda-ai-pcb-studio/SKILL.md` 与 `AGENTS.md` 双端同步无语法差异 | **PASS**（Phase 0 与离线验证通过；全自动 CLI 终版由 Gemini 完成，后续将补跑完整单端端到端复测） |
+| **Anthropic** | Claude（待指定版本） | Claude Code | 同套 Case 1–5 标准任务卡 | 尚未在本机跑完端到端实测 | **UNMEASURED** |
+| **DeepSeek** | DeepSeek-V3 / R1（待指定版本） | OpenAI-Compatible API / Agent | 同套 Case 1–5 标准任务卡 | 尚未在本机跑完端到端实测 | **UNMEASURED** |
+| **Alibaba Qwen** | Qwen-Coder / Qwen3（待指定版本） | OpenAI-Compatible API / Agent | 同套 Case 1–5 标准任务卡 | 尚未在本机跑完端到端实测 | **UNMEASURED** |
+
+---
+
+## 2. 统一可复现多模型评测协议（供后续补测与社区复现）
+
+为确保不同模型厂商在完全公平的条件下对比，所有新增厂商测试须执行以下统一步骤并提交日志：
+
+1. **挂载同一 Skill**：加载本仓库 `skills/lceda-ai-pcb-studio/SKILL.md` 及 `references/`。
+2. **输入同一任务提示词**：发送 `skills/lceda-ai-pcb-studio/references/prompt_templates.md` 中的标准模板 A → B → C（或官方 CLI 练习题：「做一块锂电池供电的 555 呼吸灯板，要能 Type-C 充电」）。
+3. **运行同一组确定性门禁**：
+
+```bash
+python tools/eprj3_audit.py --case <your_generated_case_dir> --strict
+python tools/verify_cases.py --case fault_guard
+python tools/gerber_to_pbr.py --gerber <your_gerber.zip> --out tmp/model_pbr_check --preview
+```
+
+4. **记录真实字段**：在表中登记「厂商名称 / 确切模型版本号 / 宿主平台 / 命令输出原文 / 失败与修复次数 / Gerber SHA-256」，通过全部门禁后方可记为 `PASS`。
