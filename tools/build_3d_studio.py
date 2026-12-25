@@ -9,8 +9,8 @@ generates a self-contained interactive WebGL 3D PCB Review & Soldering Workbench
   - Click-to-Fly Physics Audit Pins: click any P0/P1 finding to fly to exact (x, y) mm
 
 Usage:
-  python tools/build_3d_studio.py --case cases/03_fk723_radar_4layer --out studio/review_fk723_4layer.html
   python tools/build_3d_studio.py --case cases/01_breath555_matrix_v2 --out studio/review_matrix_v2.html
+  python tools/build_3d_studio.py --case cases/02_breath555_ring_v1 --out studio/review_ring_v1.html
 """
 from __future__ import annotations
 

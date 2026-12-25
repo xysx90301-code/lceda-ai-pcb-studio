@@ -33,10 +33,10 @@ def main() -> int:
         base = f"http://127.0.0.1:{port}"
         print(f"LCEDA AI PCB Studio server running at: {base}/studio/")
         print(f"  - Studio Hub (All Previews) : {base}/studio/")
+        print(f"  - Matrix V2 3D Audit & iBOM : {base}/studio/review_matrix_v2.html")
         print(f"  - Studio V3 (White PBR 3D)  : {base}/studio/matrix_studio_v3.html")
         print(f"  - Cinema V2 (Dark Gold 3D)  : {base}/studio/matrix_cinema_v2.html")
         print(f"  - Case 1 Schematic Review   : {base}/cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Schematic_Review.html")
-        print(f"  - Case 3 FK723 4L Preview   : {base}/cases/03_fk723_radar_4layer/docs/V2_preview.html")
         print("Press Ctrl+C to stop.")
         if not args.no_browser:
             webbrowser.open(f"{base}/studio/")

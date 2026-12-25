@@ -51,32 +51,24 @@
     <span class="tag">#嘉立创EDA AI生态热身赛 · v2.0 通用审板引擎</span>
     <h1>LCEDA AI PCB Studio · 交互式 3D PBR 审板与 iBOM 展厅</h1>
     <p class="sub">
-      由 <code>tools/build_3d_studio.py</code> 与 <code>tools/physics_audit.py</code> 直接解析任意原生 <code>.epcb2</code> 与 RS-274X Gerber ZIP 自动生成：支持多层滑块爆炸（含 4 层/6 层真实内电铜皮）、四色阻焊切换、交互式 iBOM 焊接打卡与 3D 物理报错飞镜定位。
+      由 <code>tools/build_3d_studio.py</code> 与 <code>tools/physics_audit.py</code> 直接解析任意原生 <code>.epcb2</code> 与 RS-274X Gerber ZIP 自动生成：支持多层滑块爆炸（兼容 2/4/6 层真实内电铜皮）、四色阻焊切换、交互式 iBOM 焊接打卡与 3D 物理报错飞镜定位。
     </p>
 
     <div class="sec">一、通用任意板卡 3D PBR + iBOM + 物理审计审板台（由 CLI 一键自动生成）</div>
     <div class="grid">
       <div class="card">
         <div>
-          <span class="badge new">4 层板 · 真实 In1/In2 内电层爆炸</span>
-          <h2>FK723 STM32H723 + 4D 雷达底板（96×78mm）</h2>
-          <p>自动解析四层 Gerber 与 .epcb2：含真实 G1/G2 实心电源地平面爆炸、IPC-2152 载流表（5V 2.79A / 3V3 1.99A）与 CAN_H/CAN_L 差分偏差 3D 飞镜定位。</p>
-        </div>
-        <a class="btn teal" href="./review_fk723_4layer.html">打开 4 层 3D 审板台 →</a>
-      </div>
-      <div class="card">
-        <div>
-          <span class="badge new">2 层板 · 57 器件交互 iBOM</span>
+          <span class="badge new">57 器件交互 iBOM · 3D 报错飞镜</span>
           <h2>BREATH-555 Matrix V2（60×35mm）</h2>
-          <p>真实 Gerber PBR 铜皮/沉金/丝印 + 57 器件焊接勾选定位 + 实时物理审计（盘中孔 0 / 阻容穿线 0 / 2 处 GND 锐角 3D 标定）。</p>
+          <p>真实 Gerber PBR 铜皮/沉金/丝印 + 57 器件焊接勾选定位 + 实时物理审计（盘中孔 0 / 阻容穿线 0 / IPC-2152 载流表 / 2 处 GND 锐角 3D 飞镜标定）。</p>
         </div>
         <a class="btn teal" href="./review_matrix_v2.html">打开 Matrix V2 审板台 →</a>
       </div>
       <div class="card">
         <div>
-          <span class="badge new">2 层板 · 127 过孔全息柱</span>
+          <span class="badge new">127 过孔全息柱 · 四色阻焊</span>
           <h2>BREATH-555 Ring V1（52×45mm）</h2>
-          <p>自动重建 57 器件 + 127 金属过孔柱 + 正反面阻焊与丝印审板台，支持四色换肤与顶底翻转核验。</p>
+          <p>自动重建 57 器件 + 127 金属过孔柱 + 正反面阻焊与丝印审板台，支持四色换肤、多层滑块爆炸与顶底翻转核验。</p>
         </div>
         <a class="btn teal" href="./review_ring_v1.html">打开 Ring V1 审板台 →</a>
       </div>
@@ -110,17 +102,9 @@
       </div>
       <div class="card">
         <div>
-          <span class="badge">Phase 0 · 4 层板预审样板</span>
-          <h2>STM32H723 + 4D 雷达扩展板 V2 预审页</h2>
-          <p>进入 EDA 前完成 120/120 引脚数值核对、板框净空投影与接口方向确认的交互式单文件 HTML 预审页。</p>
-        </div>
-        <a class="btn" href="../cases/03_fk723_radar_4layer/docs/V2_preview.html">打开 FK723 Phase 0 →</a>
-      </div>
-      <div class="card">
-        <div>
           <span class="badge">Phase 0 · 矩阵板预审</span>
           <h2>BREATH-555 Matrix Phase 0 预审页</h2>
-          <p>交互预览矩阵灯阵布局、元器件分布、阻容排布与供电链路。</p>
+          <p>进入 EDA 前交互预览矩阵灯阵布局、元器件分布、阻容排布与供电链路。</p>
         </div>
         <a class="btn" href="../cases/01_breath555_matrix_v2/docs/BREATH_555_Grid_Preview.html">打开 Matrix Phase 0 →</a>
       </div>

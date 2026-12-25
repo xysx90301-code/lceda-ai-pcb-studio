@@ -12,7 +12,7 @@ primitives with delete-tombstone replay) and optional Gerber ZIP to audit:
 
 Usage:
   python tools/physics_audit.py --epcb2 cases/01_breath555_matrix_v2/project/pcb/PCB1.epcb2 --svg tmp/diag.svg
-  python tools/physics_audit.py --case cases/03_fk723_radar_4layer --json tmp/fk723_physics.json --svg tmp/fk723_diag.svg
+  python tools/physics_audit.py --case cases/01_breath555_matrix_v2 --json tmp/matrix_physics.json --svg tmp/matrix_diag.svg
 """
 from __future__ import annotations
 
