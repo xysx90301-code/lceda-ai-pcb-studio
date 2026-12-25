@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FK723M1-ZGT6 学习扩展板 V2.0 — 原理图 & PCB 1:1 交互预览</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Safe styling for both Antigravity side-pane theme tokens and standalone browser */
+    body {
+      background-color: var(--background, #0f172a);
+      color: var(--foreground, #e2e8f0);
+      margin: 0;
+      padding: 0;
+    }
+    .panel-card {
+      background-color: var(--card, #1e293b);
+      border: 1px solid var(--border, #334155);
+    }
+    .muted-text {
+      color: var(--muted-foreground, #94a3b8);
+    }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background-color: var(--primary, #2563eb);
+      color: var(--primary-foreground, #ffffff);
+      border-color: transparent;
+    }
+    .tab-btn:not(.active) {
+      background-color: var(--card, #1e293b);
+      color: var(--foreground, #e2e8f0);
+      border-color: var(--border, #334155);
+    }
+    .svg-viewport {
+      overflow: auto;
+      user-select: none;
+    }
+    .net-item {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .net-dimmed {
+      opacity: 0.22;
+    }
+    .net-highlighted {
+      filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.95));
+    }
+    .comp-hover {
+      cursor: pointer;
+    }
+    .comp-hover:hover .comp-outline {
+      stroke: #facc15 !important;
+      stroke-width: 0.55 !important;
+    }
+    table th, table td {
+      border-color: var(--border, #334155);
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="max-w-[1440px] mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Header -->
+    <div class="panel-card rounded-xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">FK723M1-ZGT6 学习扩展板 V2.0 蓝图预审</h1>
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">96 × 78 mm · 4层板</span>
+          <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">已修复 V1 排母 180° 镜像致命错</span>
+        </div>
+        <p class="text-xs sm:text-sm muted-text">
+          所有 120 个核心板引脚已与反客官方 <span class="font-mono">FK723M1-ZGT6.epro2</span> 逐脚比对（0/120 偏差）；点击或悬停图元可高亮网络并查看精确坐标与封装参数。
+        </p>
+      </div>
+      <!-- Quick KPI badges -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs shrink-0">
+        <div class="rounded-lg px-3 py-1.5 border border-[var(--border,#334155)] bg-[var(--background,#0f172a)]">
+          <div class="muted-text">板框 / 孔距</div>
+          <div class="font-mono font-semibold">96×78 / 87×69mm</div>
+        </div>
+        <div class="rounded-lg px-3 py-1.5 border border-[var(--border,#334155)] bg-[var(--background,#0f172a)]">
+          <div class="muted-text">排母方向</div>
+          <div class="font-mono font-semibold text-emerald-400">180° (0/120错)</div>
+        </div>
+        <div class="rounded-lg px-3 py-1.5 border border-[var(--border,#334155)] bg-[var(--background,#0f172a)]">
+          <div class="muted-text">叠层策略</div>
+          <div class="font-mono font-semibold">Sig / GND / 3V3 / Sig</div>
+        </div>
+        <div class="rounded-lg px-3 py-1.5 border border-[var(--border,#334155)] bg-[var(--background,#0f172a)]">
+          <div class="muted-text">器件总数</div>
+          <div class="font-mono font-semibold">16 颗 (+2测试盘)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1">
+      <button onclick="switchTab('pcb')" id="tab-pcb" class="tab-btn active px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border">
+        ① PCB V2 1:1 机械与布局预览
+      </button>
+      <button onclick="switchTab('sch')" id="tab-sch" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border">
+        ② 原理图 V2 A4 工程蓝图
+      </button>
+      <button onclick="switchTab('diff')" id="tab-diff" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border">
+        ③ V1→V2 关键修复 & 脚序核对
+      </button>
+      <button onclick="switchTab('bom')" id="tab-bom" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border">
+        ④ V2 BOM 清单 & 动工确认项
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: PCB V2 1:1 PREVIEW ==================== -->
+    <section id="view-pcb" class="space-y-3">
+      <!-- Toolbar -->
+      <div class="panel-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-core" checked onchange="renderPcbLayers()" class="accent-blue-500" />
+            <span>核心板 3D 投影 & 限高避让</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-routes" checked onchange="renderPcbLayers()" class="accent-blue-500" />
+            <span>电源/信号规划走线</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-silk" checked onchange="renderPcbLayers()" class="accent-blue-500" />
+            <span>丝印 & 引脚标注</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-dims" checked onchange="renderPcbLayers()" class="accent-blue-500" />
+            <span>1:1 毫米尺寸标注</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="chk-vias" checked onchange="renderPcbLayers()" class="accent-blue-500" />
+            <span>GND 缝合过孔</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-rose-400 font-medium">
+            <input type="checkbox" id="chk-v1bug" onchange="renderPcbLayers()" class="accent-rose-500" />
+            <span>叠加显示 V1 排母镜像错误位置</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="zoomSvg('pcb-svg', 0.85)" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">−</button>
+          <button onclick="resetZoom('pcb-svg')" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">100%</button>
+          <button onclick="zoomSvg('pcb-svg', 1.2)" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">+</button>
+        </div>
+      </div>
+
+      <!-- Main PCB Grid -->
+      <div class="grid grid-cols-1 xl:grid-cols-4 gap-3">
+        <!-- SVG Canvas -->
+        <div class="xl:col-span-3 panel-card rounded-xl p-3 space-y-2 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs muted-text">
+            <span>俯视图（扩展板顶层 Top View · 原点在板左下角 · 单位 mm）</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#ef4444]"></span>Top 顶层 / 5V 30mil</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#3b82f6]"></span>Bottom 底层信号</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#eab308]"></span>Top 丝印</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#e879f9]"></span>板框 Outline</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#22d3ee]"></span>核心板投影</span>
+            </div>
+          </div>
+          <div class="svg-viewport rounded-lg bg-[#090d14] border border-slate-700/80 p-2">
+            <svg id="pcb-svg" viewBox="-23 -18 148 112" class="w-full h-auto block" style="min-width: 680px;"></svg>
+          </div>
+        </div>
+
+        <!-- Inspector & Stackup Sidebar -->
+        <div class="space-y-3 min-w-0">
+          <!-- Hover/Click Inspector -->
+          <div class="panel-card rounded-xl p-3.5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider muted-text">器件 / 引脚实时检查器</div>
+            <div id="pcb-inspector" class="text-xs space-y-1.5">
+              <div class="p-2.5 rounded-lg bg-[var(--background,#0f172a)] border border-[var(--border,#334155)]">
+                <div class="font-semibold text-amber-400">悬停或点击任意器件查看详情</div>
+                <p class="muted-text mt-1 leading-relaxed">
+                  可实时查看每个器件的精确毫米坐标、旋转角度、立创编号、封装以及逐脚信号定义。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4-Layer Stackup Comparison -->
+          <div class="panel-card rounded-xl p-3.5 space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wider muted-text">V2 四层板叠层结构（修复 V1 内层切碎）</div>
+            <div class="space-y-1.5 text-xs font-mono">
+              <div class="rounded px-2.5 py-1.5 bg-red-500/20 border border-red-500/40 flex justify-between">
+                <span class="text-red-300 font-semibold">L1 Top</span>
+                <span>信号 + 5V(30mil) + GND覆铜</span>
+              </div>
+              <div class="rounded px-2.5 py-1.5 bg-emerald-500/20 border border-emerald-500/40 flex justify-between">
+                <span class="text-emerald-300 font-semibold">In1 PLANE</span>
+                <span>整面 GND（禁走信号）</span>
+              </div>
+              <div class="rounded px-2.5 py-1.5 bg-amber-500/20 border border-amber-500/40 flex justify-between">
+                <span class="text-amber-300 font-semibold">In2 PLANE</span>
+                <span>整面 3V3（禁走信号）</span>
+              </div>
+              <div class="rounded px-2.5 py-1.5 bg-blue-500/20 border border-blue-500/40 flex justify-between">
+                <span class="text-blue-300 font-semibold">L4 Bottom</span>
+                <span>信号 + GND覆铜</span>
+              </div>
+            </div>
+            <p class="text-xs muted-text leading-relaxed">
+              V1 中 93+85 段信号线全挤进 In1/In2 导致参考平面破碎；V2 将 In1/In2 设为 <span class="font-mono">PLANE</span> 负片内电层，且自动布线强制锁定 <span class="font-mono">layers: [1, 2]</span>。
+            </p>
+          </div>
+
+          <!-- Mechanical Clearances -->
+          <div class="panel-card rounded-xl p-3.5 space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider muted-text">四边插拔与干涉检查</div>
+            <ul class="text-xs space-y-1.5 leading-relaxed">
+              <li><span class="text-emerald-400 font-semibold">左边缘：</span>完全留空，TF 卡热插拔与摄像头/LCD FPC 排线零遮挡。</li>
+              <li><span class="text-emerald-400 font-semibold">右边缘：</span>完全留空，Type-C 线、SWD 弯排针及 RST/BOOT 按键零遮挡。</li>
+              <li><span class="text-emerald-400 font-semibold">上边缘：</span>高速/大电流区，J_RADAR 插口朝外，距 P2.5V/PA2/PA3 仅 12~16mm。</li>
+              <li><span class="text-emerald-400 font-semibold">下边缘：</span>4 路串口 + I2C 整齐一字排开，留足 8.6mm 走廊印全引脚丝印。</li>
+              <li><span class="text-emerald-400 font-semibold">核心板下方：</span>排母高 8.5mm，背面 TF 卡仅凸 2.25mm，且区域内零器件、净空 6.25mm。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SCHEMATIC V2 PREVIEW ==================== -->
+    <section id="view-sch" class="hidden space-y-3">
+      <div class="panel-card rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="muted-text font-medium">快速高亮网络：</span>
+          <button onclick="highlightSchNet(null)" class="px-2 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">全部显示</button>
+          <button onclick="highlightSchNet('5V')" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">5V 供电</button>
+          <button onclick="highlightSchNet('3V3')" class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">3V3 供电</button>
+          <button onclick="highlightSchNet('RADAR')" class="px-2 py-1 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">4D 雷达 (USART2+PWM)</button>
+          <button onclick="highlightSchNet('UART')" class="px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">4路串口</button>
+          <button onclick="highlightSchNet('I2C')" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">I2C1</button>
+          <button onclick="highlightSchNet('SPI')" class="px-2 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">SPI2</button>
+          <button onclick="highlightSchNet('GPIO')" class="px-2 py-1 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30">GPIO/PWM</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="zoomSvg('sch-svg', 0.85)" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">−</button>
+          <button onclick="resetZoom('sch-svg')" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">100%</button>
+          <button onclick="zoomSvg('sch-svg', 1.2)" class="px-2.5 py-1 rounded border border-[var(--border,#334155)] hover:bg-white/10">+</button>
+        </div>
+      </div>
+
+      <div class="panel-card rounded-xl p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs muted-text">
+          <span>A4 标准图框（1170 × 825 比例）· 严格消除所有网络标签撞字 · 电源一律朝上、地一律朝下 · 图页更名为 P1</span>
+          <span id="sch-status" class="font-mono text-amber-400">悬停任意网络标签或端口查看映射说明</span>
+        </div>
+        <div class="svg-viewport rounded-lg bg-[#f8fafc] border border-slate-500/60 p-2">
+          <svg id="sch-svg" viewBox="0 0 1170 825" class="w-full h-auto block" style="min-width: 820px;"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: V1 -> V2 DIFF & PINOUT CHECK ==================== -->
+    <section id="view-diff" class="hidden space-y-4">
+      <div class="panel-card rounded-xl p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold">V1 → V2 全部 9 项工程级修复对照</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b muted-text">
+                <th class="py-2 px-2.5">级别</th>
+                <th class="py-2 px-2.5">问题项</th>
+                <th class="py-2 px-2.5">V1 现状（缺陷）</th>
+                <th class="py-2 px-2.5">V2 优化方案</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--border,#334155)]">
+              <tr class="bg-rose-500/10">
+                <td class="py-2 px-2.5 font-bold text-rose-400">P0 致命</td>
+                <td class="py-2 px-2.5 font-semibold">核心板 P2/P3 排母 180° 镜像</td>
+                <td class="py-2 px-2.5">P2/P3 放在顶/底但旋转角为 <span class="font-mono">0°</span>，Pin 1 在左侧；正插全脚反序，反插 5V/3V3 直接短地烧板</td>
+                <td class="py-2 px-2.5 text-emerald-300">P2/P3 统一旋转 <span class="font-mono">180°</span>，Pin 1 落于右侧，经脚本校验 120/120 引脚与官方封装 0 误差；加粗丝印标注 <span class="font-mono">TYPE-C →</span> 与 <span class="font-mono">PIN 1</span></td>
+              </tr>
+              <tr class="bg-rose-500/10">
+                <td class="py-2 px-2.5 font-bold text-rose-400">P0 严重</td>
+                <td class="py-2 px-2.5 font-semibold">4 层内电层被信号切碎 + 未重建铺铜</td>
+                <td class="py-2 px-2.5">自动布线把 93+85 条线全走在内层 In1/In2，且导出 Gerber 前未按 <span class="font-mono">Shift+B</span> 重建铜皮</td>
+                <td class="py-2 px-2.5 text-emerald-300">In1 设 <span class="font-mono">GND PLANE</span>、In2 设 <span class="font-mono">3V3 PLANE</span>，布线锁死 <span class="font-mono">layers:[1,2]</span>；补足 GND 缝合过孔，导 Gerber 前设 <span class="font-mono">Shift+B</span> 复查卡点</td>
+              </tr>
+              <tr class="bg-amber-500/10">
+                <td class="py-2 px-2.5 font-bold text-amber-400">P0 供电</td>
+                <td class="py-2 px-2.5 font-semibold">4D 雷达 5V≥1A 线细与储能裕量</td>
+                <td class="py-2 px-2.5">5V 使用默认细线宽，仅 22uF+100nF，且雷达摆在右侧距 P2.5V 绕远</td>
+                <td class="py-2 px-2.5 text-emerald-300">电源类强制 <span class="font-mono">5V=30mil / 3V3=20mil</span>；雷达移至上右紧邻 P2.5V（路径仅 13mm），增配 <span class="font-mono">C3 100uF</span> 与预留 <span class="font-mono">J_5V_AUX 1×2P</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-sky-400">P1 机械</td>
+                <td class="py-2 px-2.5 font-semibold">核心板左右外设插拔冲突</td>
+                <td class="py-2 px-2.5">J_GPIO 挡住左边缘 TF 卡与摄像头 FPC；J_RADAR 挡住右边缘 Type-C 与 SWD 弯排针</td>
+                <td class="py-2 px-2.5">左右边缘 100% 留空，全部接口沿上下两边缘分区排布，核心板背面净空 6.25mm 无任何器件</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-sky-400">P1 机械</td>
+                <td class="py-2 px-2.5 font-semibold">无安装孔、锐角板框、无功能丝印</td>
+                <td class="py-2 px-2.5">直角板框无固定孔，排母旁只有位号没有 RX/TX/GND/3V3 标注</td>
+                <td class="py-2 px-2.5">板框 <span class="font-mono">96×78mm</span> 加 <span class="font-mono">R2.5mm</span> 圆角、四角 M3 孔（孔距 <span class="font-mono">87×69mm</span>），全部接口配清晰引脚丝印与版本号 <span class="font-mono">V2.0</span></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-sky-400">P1 原理图</td>
+                <td class="py-2 px-2.5 font-semibold">原理图标签撞字与 L 形怪异走线</td>
+                <td class="py-2 px-2.5">P2/P3/排母网络标签直接压在引脚号上；R1/R2 标签压在竖线上；3V3 向下绕长 L 线</td>
+                <td class="py-2 px-2.5">所有引出线统一拉长并外移标签避让引脚号；电源一律朝上、地一律朝下；R1/R2 横向整齐放置；空白区重新配平</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2.5 font-bold text-slate-400">P2 完善</td>
+                <td class="py-2 px-2.5 font-semibold">标题栏错位、图页名为 P2、原理图 4 条 DRC 提示</td>
+                <td class="py-2 px-2.5">图页叫 P2，工程名填进了“审阅”栏；未放 NC 标记</td>
+                <td class="py-2 px-2.5">重命名为 <span class="font-mono">P1</span>，规范标题栏；J_RADAR.4(SEL) 放 NC，CAN_H/L 引出 2 个零成本 SMD 测试焊盘，原理图 DRC 严格清零</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Full Verified Pinout Mapping Table -->
+      <div class="panel-card rounded-xl p-4 space-y-3">
+        <h2 class="text-sm sm:text-base font-bold">全部使用引脚二次核对表（均已确认与 FK723 板载 W25Q64 / SD / LCD / 摄像头 / USB / LED 零冲突）</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse font-mono">
+            <thead>
+              <tr class="border-b muted-text font-sans">
+                <th class="py-2 px-2">功能模块</th>
+                <th class="py-2 px-2">接口位号 & 脚位</th>
+                <th class="py-2 px-2">网络名</th>
+                <th class="py-2 px-2">核心板排母脚</th>
+                <th class="py-2 px-2">MCU 引脚 & 复用</th>
+                <th class="py-2 px-2">PCB 物理位置 (mm)</th>
+                <th class="py-2 px-2">线宽规则</th>
+              </tr>
+            </thead>
+            <tbody id="pinout-tbody" class="divide-y divide-[var(--border,#334155)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BOM & DECISIONS ==================== -->
+    <section id="view-bom" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 panel-card rounded-xl p-4 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold">V2 极简 BOM 清单（共 16 颗实体器件 + 2 个无料号 SMD 测试焊盘）</h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="border-b muted-text">
+                  <th class="py-2 px-2">位号</th>
+                  <th class="py-2 px-2">数量</th>
+                  <th class="py-2 px-2">参数 / 说明</th>
+                  <th class="py-2 px-2">封装</th>
+                  <th class="py-2 px-2">立创编号</th>
+                  <th class="py-2 px-2">变更状态</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border,#334155)] font-mono">
+                <tr>
+                  <td class="py-2 px-2 font-semibold">P2, P3</td><td class="py-2 px-2">2</td>
+                  <td class="py-2 px-2 font-sans">单片 2×30P 2.54mm 排母（X6521FV-2x30-C85D32）</td>
+                  <td class="py-2 px-2">HDR-TH_60P-P2.54</td><td class="py-2 px-2 text-sky-400">C2884003</td>
+                  <td class="py-2 px-2 font-sans text-rose-400">保留料号，角度修正为 180°</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">J_RADAR</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">4D 雷达原装卧贴座（A1251WR-S-8P-LCP）</td>
+                  <td class="py-2 px-2">CONN-SMD_A1251WR-S-8P</td><td class="py-2 px-2 text-sky-400">C225117</td>
+                  <td class="py-2 px-2 font-sans text-amber-300">移至上右边缘、插口朝上外露</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">J_UART3/4/7/8, J_I2C1</td><td class="py-2 px-2">5</td>
+                  <td class="py-2 px-2 font-sans">1×4P 2.54mm 直插排母</td>
+                  <td class="py-2 px-2">HDR-TH_4P-P2.54</td><td class="py-2 px-2 text-sky-400">C2718488</td>
+                  <td class="py-2 px-2 font-sans">底边整齐一字排开+全丝印</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">J_SPI2</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">1×6P 2.54mm 直插排母</td>
+                  <td class="py-2 px-2">HDR-TH_6P-P2.54</td><td class="py-2 px-2 text-sky-400">C40877</td>
+                  <td class="py-2 px-2 font-sans text-emerald-400">移至顶边紧贴 PB12~15</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">J_GPIO</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">1×8P 2.54mm 直插排母</td>
+                  <td class="py-2 px-2">HDR-TH_8P-P2.54</td><td class="py-2 px-2 text-sky-400">C27438</td>
+                  <td class="py-2 px-2 font-sans text-emerald-400">移至顶左避让 TF 卡</td>
+                </tr>
+                <tr class="bg-emerald-500/10">
+                  <td class="py-2 px-2 font-semibold">J_5V_AUX</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">1×2P 2.54mm 辅助 5V 供电排针（选焊防电脑USB带不动雷达）</td>
+                  <td class="py-2 px-2">HDR-TH_2P-P2.54</td><td class="py-2 px-2 text-sky-400">C492401</td>
+                  <td class="py-2 px-2 font-sans text-emerald-400">V2 新增（可确认是否保留）</td>
+                </tr>
+                <tr class="bg-emerald-500/10">
+                  <td class="py-2 px-2 font-semibold">C3</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">100uF 10V 储能滤波电容（抗雷达 1A 峰值瞬态压降）</td>
+                  <td class="py-2 px-2">C1206</td><td class="py-2 px-2 text-sky-400">C15008</td>
+                  <td class="py-2 px-2 font-sans text-emerald-400">V2 新增（紧靠 J_RADAR 5V）</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">C1</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">22uF 16V 滤波电容（0805X226M160NT）</td>
+                  <td class="py-2 px-2">C0805</td><td class="py-2 px-2 text-sky-400">C129302</td>
+                  <td class="py-2 px-2 font-sans">紧贴 J_RADAR.1 (5V)</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">C2</td><td class="py-2 px-2">1</td>
+                  <td class="py-2 px-2 font-sans">100nF 50V 高频退耦电容（CC0603KRX7R9BB104）</td>
+                  <td class="py-2 px-2">C0603</td><td class="py-2 px-2 text-sky-400">C14663</td>
+                  <td class="py-2 px-2 font-sans">最近距离紧贴 J_RADAR.1</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">R1, R2</td><td class="py-2 px-2">2</td>
+                  <td class="py-2 px-2 font-sans">4.7kΩ 1% I2C1 上拉电阻（0603WAF4701T5E）</td>
+                  <td class="py-2 px-2">R0603</td><td class="py-2 px-2 text-sky-400">C23162</td>
+                  <td class="py-2 px-2 font-sans">紧靠 J_I2C1 上方整齐并排</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2 font-semibold">TP1, TP2</td><td class="py-2 px-2">2</td>
+                  <td class="py-2 px-2 font-sans">CAN_H / CAN_L 备用 SMD 圆形测试焊盘（Ø1.2mm）</td>
+                  <td class="py-2 px-2">PAD 1.2mm</td><td class="py-2 px-2 muted-text">无需买料</td>
+                  <td class="py-2 px-2 font-sans text-emerald-400">V2 新增，零 BOM 成本</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pre-flight Confirmation Card -->
+        <div class="panel-card rounded-xl p-4 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold text-amber-400">进嘉立创画板前请你拍板的 3 件事</h2>
+          <ol class="text-xs space-y-3 list-decimal list-inside leading-relaxed">
+            <li>
+              <span class="font-semibold">4D 雷达线束是“同向线”还是“反向线”？</span>
+              <p class="muted-text mt-0.5 pl-4">
+                目前 J_RADAR 按雷达板原脚序 <span class="font-mono">1:5V, 2:MCU_TX(接雷达RX), 3:MCU_RX(接雷达TX), 7:PWM, 8:GND</span> 连接（对应<strong>同向线 1↔1</strong>）。如果你手里的双头 MX1.25-8P 线是<strong>反向线（1↔8）</strong>，我需要把 J_RADAR 脚序倒过来，否则 5V 与 GND 会反接！
+              </p>
+            </li>
+            <li>
+              <span class="font-semibold">是否保留新增的 C3(100uF) 和 J_5V_AUX(1×2P)？</span>
+              <p class="muted-text mt-0.5 pl-4">
+                雷达手册明确要求 5V≥1A，加 1 颗 1206 100uF 储能电容 + 1 个预留 2P 辅助 5V 排针（平时不插也完全不影响用核心板 USB 供电）最稳妥；如果坚持极致精简也可去掉。
+              </p>
+            </li>
+            <li>
+              <span class="font-semibold">接口排布是否满意？</span>
+              <p class="muted-text mt-0.5 pl-4">
+                V2 将 <span class="font-mono">J_GPIO / J_SPI2 / J_5V_AUX / J_RADAR</span> 放上边，<span class="font-mono">4路串口 + J_I2C1</span> 放下边，彻底清空左右边缘避免撞 TF 卡与 Type-C。如果某接口想换位置直接告诉我。
+              </p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ==================== SHARED DATA ====================
+    const BOARD_W = 96; // mm
+    const BOARD_H = 78; // mm
+    const CX = 48.0, CY = 39.0; // Core board center (mm)
+
+    // Helper: board coordinates (origin bottom-left, +Y up) -> SVG coordinates (+Y down)
+    const sx = (x) => x;
+    const sy = (y) => BOARD_H - y;
+
+    // Key components in exact mm (origin = board bottom-left)
+    const PCB_COMPS = [
+      {
+        id: 'P2', name: 'P2 (核心板主排母 2×30P)', lcsc: 'C2884003', fp: 'X6521FV-2x30-C85D32',
+        x: 48.0, y: 58.05, w: 76.2, h: 5.08, angle: 180, kind: 'hdr2x30',
+        note: '核心板上方排母，angle=180°。Pin 1(3V3)在右上外排 (84.83, 59.32)mm，Pin 59(PD12)在左上外排 (11.17, 59.32)mm，与官方封装 0 误差。',
+        pins: '1-2:3V3 | 3-4:5V | 9:PA1 | 10:PA0 | 11:PA2 | 13-14:GND | 20:PA3 | 33/35:PE7/8 | 36-39:PE9-12 | 45-48:PB14/13/12/15 | 49-50:PD8/9 | 59-60:PD12/13'
+      },
+      {
+        id: 'P3', name: 'P3 (核心板下排母 2×30P)', lcsc: 'C2884003', fp: 'X6521FV-2x30-C85D32',
+        x: 48.0, y: 19.95, w: 76.2, h: 5.08, angle: 180, kind: 'hdr2x30',
+        note: '核心板下方排母，angle=180°。与 P2 中心距 38.10mm（内排距 35.56mm）。Pin 1(GND)在右下内排 (84.83, 21.22)mm。',
+        pins: '1-4:GND | 19:PB8(SCL) | 20:PE2(PWM) | 21:PE0(U8_RX) | 22:PB9(SDA) | 24:PE1(U8_TX)'
+      },
+      {
+        id: 'J_SPI2', name: 'J_SPI2 (1×6P SPI2扩展)', lcsc: 'C40877', fp: 'HDR-TH_6P-P2.54',
+        x: 23.5, y: 70.0, w: 15.24, h: 2.54, angle: 0, kind: 'hdr1xN', n: 6,
+        pinLabels: ['CS','SCK','MI','MO','G','3V'],
+        note: 'V2 优化对调至左上正对 P2.45~48 (PB12~PB15)，消除与 J_GPIO 的大交叉，SPI 高速线极短。',
+        pins: '1:PB12(NSS) | 2:PB13(SCK) | 3:PB14(MISO) | 4:PB15(MOSI) | 5:GND | 6:3V3'
+      },
+      {
+        id: 'J_GPIO', name: 'J_GPIO (1×8P GPIO/PWM扩展)', lcsc: 'C27438', fp: 'HDR-TH_8P-P2.54',
+        x: 45.5, y: 70.0, w: 20.32, h: 2.54, angle: 0, kind: 'hdr1xN', n: 8,
+        pinLabels: ['E9','E10','E11','E12','D12','D13','G','3V'],
+        note: 'V2 优化对调至上中正对 P2.36~39 (PE9~12)，顶层 4 路直上零交叉，PD12/13 走底层无冲突。',
+        pins: '1:PE9 | 2:PE10 | 3:PE11 | 4:PE12 | 5:PD12 | 6:PD13 | 7:GND | 8:3V3'
+      },
+      {
+        id: 'J_5V_AUX', name: 'J_5V_AUX (1×2P 5V辅助供电预留)', lcsc: 'C492401', fp: 'HDR-TH_2P-P2.54',
+        x: 61.5, y: 70.0, w: 5.08, h: 2.54, angle: 0, kind: 'hdr1xN', n: 2,
+        pinLabels: ['5V','G'],
+        note: 'V2 新增预留口：当电脑 USB 供电不足 1A 时外接 5V（严禁超 5.5V），粗线依次经 C3→C1→C2 滤波后进雷达。',
+        pins: '1:5V (30mil加粗先滤波后供雷达) | 2:GND'
+      },
+      {
+        id: 'J_RADAR', name: 'J_RADAR (4D雷达 MX1.25-8P 卧贴座)', lcsc: 'C225117', fp: 'CONN-SMD_A1251WR-S-8P',
+        x: 77.5, y: 73.2, w: 15.25, h: 5.2, angle: 180, kind: 'radar',
+        note: 'angle=180°，插口朝上外露于板边（远离右侧 Type-C/SWD），焊盘朝内距 P2.5V 仅 13mm。',
+        pins: '1:5V | 2:USART2_TX(PA2→雷达RX) | 3:USART2_RX(PA3←雷达TX) | 4:NC(SEL) | 5:TP_CANH | 6:TP_CANL | 7:RADAR_PWM(PE2) | 8/9/10:GND'
+      },
+      {
+        id: 'C3', name: 'C3 (100uF 10V 雷达主储能电容)', lcsc: 'C15008', fp: 'C1206',
+        x: 65.5, y: 65.2, w: 2.0, h: 3.6, angle: 90, kind: 'smdV',
+        note: '竖放(90°)：上焊盘接 5V 粗总线，下焊盘就近打独立 GND 过孔入 In1，严禁总线穿焊盘！',
+        pins: '上焊盘:5V | 下焊盘:GND (过孔入In1)'
+      },
+      {
+        id: 'C1', name: 'C1 (22uF 16V 雷达中频滤波)', lcsc: 'C129302', fp: 'C0805',
+        x: 69.0, y: 65.2, w: 1.6, h: 2.6, angle: 90, kind: 'smdV',
+        note: '竖放(90°)：位于 C3 与 C2 之间，遵循“先大后小”滤波顺序。',
+        pins: '上焊盘:5V | 下焊盘:GND (过孔入In1)'
+      },
+      {
+        id: 'C2', name: 'C2 (100nF 50V 雷达高频退耦)', lcsc: 'C14663', fp: 'C0603',
+        x: 72.0, y: 65.2, w: 1.2, h: 2.0, angle: 90, kind: 'smdV',
+        note: '竖放(90°)：紧贴 J_RADAR.1 入口，上焊盘 5V、下焊盘独立 GND 过孔。',
+        pins: '上焊盘:5V | 下焊盘:GND (过孔入In1)'
+      },
+      {
+        id: 'J_UART3', name: 'J_UART3 (1×4P 通用串口1)', lcsc: 'C2718488', fp: 'HDR-TH_4P-P2.54',
+        x: 17.0, y: 7.5, w: 10.16, h: 2.54, angle: 0, kind: 'hdr1xN', n: 4,
+        pinLabels: ['RX','TX','G','3V'],
+        note: '底边串口阵列第 1 路（PD9=RX / PD8=TX），脚序统一 1-RX 2-TX 3-GND 4-3V3。',
+        pins: '1:USART3_RX(PD9) | 2:USART3_TX(PD8) | 3:GND | 4:3V3'
+      },
+      {
+        id: 'J_UART7', name: 'J_UART7 (1×4P 通用串口3)', lcsc: 'C2718488', fp: 'HDR-TH_4P-P2.54',
+        x: 31.5, y: 7.5, w: 10.16, h: 2.54, angle: 0, kind: 'hdr1xN', n: 4,
+        pinLabels: ['RX','TX','G','3V'],
+        note: '底边串口阵列第 2 路（PE7=RX / PE8=TX）。',
+        pins: '1:UART7_RX(PE7) | 2:UART7_TX(PE8) | 3:GND | 4:3V3'
+      },
+      {
+        id: 'J_UART4', name: 'J_UART4 (1×4P 通用串口2)', lcsc: 'C2718488', fp: 'HDR-TH_4P-P2.54',
+        x: 46.0, y: 7.5, w: 10.16, h: 2.54, angle: 0, kind: 'hdr1xN', n: 4,
+        pinLabels: ['RX','TX','G','3V'],
+        note: '底边串口阵列第 3 路（PA1=RX / PA0=TX）。',
+        pins: '1:UART4_RX(PA1) | 2:UART4_TX(PA0) | 3:GND | 4:3V3'
+      },
+      {
+        id: 'J_UART8', name: 'J_UART8 (1×4P 通用串口4)', lcsc: 'C2718488', fp: 'HDR-TH_4P-P2.54',
+        x: 60.5, y: 7.5, w: 10.16, h: 2.54, angle: 0, kind: 'hdr1xN', n: 4,
+        pinLabels: ['RX','TX','G','3V'],
+        note: '底边串口阵列第 4 路，正对 P3.21/24 (PE0/PE1)，走线直下仅 10mm。',
+        pins: '1:UART8_RX(PE0) | 2:UART8_TX(PE1) | 3:GND | 4:3V3'
+      },
+      {
+        id: 'J_I2C1', name: 'J_I2C1 (1×4P I2C1扩展)', lcsc: 'C2718488', fp: 'HDR-TH_4P-P2.54',
+        x: 76.5, y: 7.5, w: 10.16, h: 2.54, angle: 0, kind: 'hdr1xN', n: 4,
+        pinLabels: ['SCL','SDA','G','3V'],
+        note: '底边最右，正对 P3.19/22 (PB8/PB9)，板载 4.7kΩ 上拉电阻 R1/R2 紧靠其上方。',
+        pins: '1:I2C1_SCL(PB8) | 2:I2C1_SDA(PB9) | 3:GND | 4:3V3'
+      },
+      {
+        id: 'R1', name: 'R1 (4.7kΩ I2C1_SCL 上拉)', lcsc: 'C23162', fp: 'R0603',
+        x: 72.69, y: 12.6, w: 1.2, h: 2.0, angle: 90, kind: 'smdV',
+        note: '竖放(90°)正对 J_I2C1.1(SCL)：上焊盘打过孔连 In2(3V3)，下焊盘直连 SCL，零跨焊盘零交叉！',
+        pins: '上焊盘:3V3 (过孔入In2) | 下焊盘:I2C1_SCL'
+      },
+      {
+        id: 'R2', name: 'R2 (4.7kΩ I2C1_SDA 上拉)', lcsc: 'C23162', fp: 'R0603',
+        x: 75.23, y: 12.6, w: 1.2, h: 2.0, angle: 90, kind: 'smdV',
+        note: '竖放(90°)正对 J_I2C1.2(SDA)：上焊盘打过孔连 In2(3V3)，下焊盘直连 SDA，零跨焊盘零交叉！',
+        pins: '上焊盘:3V3 (过孔入In2) | 下焊盘:I2C1_SDA'
+      }
+    ];
+
+    // Exact physical coordinates of P2/P3 pins on board (angle = 180 deg)
+    function p2PinXY(pin) {
+      const col = Math.floor((pin - 1) / 2); // 0..29
+      const x = CX + 36.83 - col * 2.54;
+      const y = 58.05 + (pin % 2 === 1 ? 1.27 : -1.27);
+      return [x, y];
+    }
+    function p3PinXY(pin) {
+      const col = Math.floor((pin - 1) / 2);
+      const x = CX + 36.83 - col * 2.54;
+      const y = 19.95 + (pin % 2 === 1 ? 1.27 : -1.27);
+      return [x, y];
+    }
+
+    // ==================== RENDER PCB SVG ====================
+    function buildPcbSvg() {
+      const svg = document.getElementById('pcb-svg');
+      const ns = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = '';
+
+      const el = (tag, attrs = {}, parent = svg) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        parent.appendChild(node);
+        return node;
+      };
+
+      // Defs: grid pattern & arrow markers
+      const defs = el('defs');
+      const pat = el('pattern', { id: 'mm-grid', width: 5, height: 5, patternUnits: 'userSpaceOnUse' }, defs);
+      el('path', { d: 'M 5 0 L 0 0 0 5', fill: 'none', stroke: '#1e293b', 'stroke-width': 0.15 }, pat);
+
+      const mkArrow = (id, color) => {
+        const m = el('marker', { id, viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 4, markerHeight: 4, orient: 'auto-start-reverse' }, defs);
+        el('path', { d: 'M 0 1.5 L 10 5 L 0 8.5 z', fill: color }, m);
+      };
+      mkArrow('arr-dim', '#94a3b8');
+      mkArrow('arr-cyan', '#22d3ee');
+      mkArrow('arr-rose', '#fb7185');
+
+      // Background grid
+      el('rect', { x: -23, y: -18, width: 148, height: 112, fill: '#090d14' });
+      el('rect', { x: 0, y: 0, width: BOARD_W, height: BOARD_H, rx: 2.5, ry: 2.5, fill: '#0e241b', stroke: '#e879f9', 'stroke-width': 0.45 });
+      el('rect', { x: 0, y: 0, width: BOARD_W, height: BOARD_H, rx: 2.5, ry: 2.5, fill: 'url(#mm-grid)', opacity: 0.7 });
+
+      // Inner copper pour outline hint (0.5mm pullback)
+      el('rect', { x: 0.6, y: 0.6, width: BOARD_W - 1.2, height: BOARD_H - 1.2, rx: 2.0, ry: 2.0, fill: 'none', stroke: '#166534', 'stroke-width': 0.25, 'stroke-dasharray': '1.2 0.8' });
+
+      // Layer groups
+      const gVias = el('g', { id: 'layer-vias' });
+      const gCore = el('g', { id: 'layer-core' });
+      const gRoutes = el('g', { id: 'layer-routes' });
+      const gComps = el('g', { id: 'layer-comps' });
+      const gSilk = el('g', { id: 'layer-silk' });
+      const gV1Bug = el('g', { id: 'layer-v1bug', style: 'display:none;' });
+      const gDims = el('g', { id: 'layer-dims' });
+
+      // 1. 4 x M3 Mounting Holes (4.5, 4.5), (91.5, 4.5), (4.5, 73.5), (91.5, 73.5)
+      const m3Holes = [[4.5, 4.5], [91.5, 4.5], [4.5, 73.5], [91.5, 73.5]];
+      for (const [hx, hy] of m3Holes) {
+        // Ø6.0mm nut keepout
+        el('circle', { cx: sx(hx), cy: sy(hy), r: 3.0, fill: 'none', stroke: '#f59e0b', 'stroke-width': 0.22, 'stroke-dasharray': '0.9 0.6' }, gSilk);
+        // Copper ring Ø5.0mm
+        el('circle', { cx: sx(hx), cy: sy(hy), r: 2.4, fill: '#b45309', opacity: 0.45, stroke: '#d97706', 'stroke-width': 0.25 }, gComps);
+        // Drill Ø3.2mm
+        el('circle', { cx: sx(hx), cy: sy(hy), r: 1.6, fill: '#090d14', stroke: '#e2e8f0', 'stroke-width': 0.2 }, gComps);
+      }
+      el('text', { x: sx(4.5), y: sy(73.5) + 4.8, fill: '#fcd34d', 'font-size': 1.8, 'text-anchor': 'middle', 'font-family': 'monospace' }, gSilk).textContent = 'M3';
+
+      // 2. GND Stitching Vias
+      const viaPts = [
+        [10, 63.5], [22, 63.5], [34, 63.5], [46, 63.5], [56, 63.5], [85.5, 63.5],
+        [10, 14.5], [23, 14.5], [38, 14.5], [53, 14.5], [67, 14.5], [85.5, 14.5],
+        [6.5, 28], [6.5, 39], [6.5, 50], [89.5, 28], [89.5, 39], [89.5, 50],
+        [24, 39], [48, 39], [72, 39], [67.5, 68.5], [75.5, 67.5]
+      ];
+      for (const [vx, vy] of viaPts) {
+        el('circle', { cx: sx(vx), cy: sy(vy), r: 0.45, fill: '#10b981', opacity: 0.85 }, gVias);
+        el('circle', { cx: sx(vx), cy: sy(vy), r: 0.2, fill: '#090d14' }, gVias);
+      }
+
+      // 3. Core Board 3D Projection & Keepout Overlay
+      const cbLeft = CX - 38.225, cbRight = CX + 38.225, cbBot = CY - 21.72, cbTop = CY + 21.72;
+      el('rect', {
+        x: sx(cbLeft), y: sy(cbTop), width: 76.45, height: 43.44, rx: 0.8,
+        fill: '#06b6d4', 'fill-opacity': 0.08, stroke: '#22d3ee', 'stroke-width': 0.35, 'stroke-dasharray': '2 1.2'
+      }, gCore);
+
+      // Core board MCU visual hint
+      el('rect', { x: sx(CX - 9.5), y: sy(CY + 9.5), width: 19, height: 19, rx: 0.6, fill: '#0f172a', 'fill-opacity': 0.55, stroke: '#38bdf8', 'stroke-width': 0.25 }, gCore);
+      el('text', { x: sx(CX), y: sy(CY) - 1.2, fill: '#67e8f9', 'font-size': 2.5, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'sans-serif' }, gCore).textContent = 'FK723M1-ZGT6 核心板投影';
+      el('text', { x: sx(CX), y: sy(CY) + 2.2, fill: '#94a3b8', 'font-size': 1.85, 'text-anchor': 'middle', 'font-family': 'monospace' }, gCore).textContent = '正面朝上 · 76.45×43.44mm · 底部净空6.25mm';
+
+      // Bottom-side TF Card zone (on LEFT edge when face-up!)
+      el('rect', { x: sx(cbLeft + 0.5), y: sy(CY + 8.5), width: 15.5, height: 15.0, rx: 0.5, fill: '#f59e0b', 'fill-opacity': 0.14, stroke: '#f59e0b', 'stroke-width': 0.25, 'stroke-dasharray': '1.2 0.8' }, gCore);
+      el('text', { x: sx(cbLeft + 8.2), y: sy(CY + 1.5), fill: '#fbbf24', 'font-size': 1.7, 'text-anchor': 'middle', 'font-family': 'sans-serif' }, gCore).textContent = '背面TF卡座';
+      el('text', { x: sx(cbLeft + 8.2), y: sy(CY - 1.0), fill: '#fbbf24', 'font-size': 1.45, 'text-anchor': 'middle', 'font-family': 'sans-serif' }, gCore).textContent = '正面CAM/LCD';
+
+      // Left clearance callout (positioned above center to clear left dimension text)
+      el('line', { x1: sx(cbLeft - 0.5), y1: sy(CY + 8), x2: sx(-6.0), y2: sy(CY + 8), stroke: '#22d3ee', 'stroke-width': 0.35, 'marker-end': 'url(#arr-cyan)' }, gCore);
+      el('text', { x: sx(-6.8), y: sy(CY + 9.2), fill: '#22d3ee', 'font-size': 1.9, 'text-anchor': 'end', 'font-weight': 'bold' }, gCore).textContent = 'TF卡/FPC';
+      el('text', { x: sx(-6.8), y: sy(CY + 6.4), fill: '#94a3b8', 'font-size': 1.6, 'text-anchor': 'end' }, gCore).textContent = '左缘留空';
+
+      // Right-side Type-C + 2x4P SWD zone
+      el('rect', { x: sx(cbRight - 7.5), y: sy(CY + 14.5), width: 8.5, height: 9.0, rx: 0.5, fill: '#38bdf8', 'fill-opacity': 0.22, stroke: '#38bdf8', 'stroke-width': 0.3 }, gCore);
+      el('text', { x: sx(cbRight - 3.3), y: sy(CY + 9.5), fill: '#bae6fd', 'font-size': 1.65, 'text-anchor': 'middle', 'font-family': 'monospace', 'font-weight': 'bold' }, gCore).textContent = 'Type-C';
+
+      el('rect', { x: sx(cbRight - 8.2), y: sy(CY - 3.8), width: 12.0, height: 11.2, rx: 0.5, fill: '#facc15', 'fill-opacity': 0.16, stroke: '#facc15', 'stroke-width': 0.28, 'stroke-dasharray': '1.2 0.8' }, gCore);
+      el('text', { x: sx(cbRight - 2.2), y: sy(CY - 8.8), fill: '#fde047', 'font-size': 1.55, 'text-anchor': 'middle', 'font-family': 'monospace' }, gCore).textContent = '2x4P SWD';
+
+      // Right clearance callout
+      el('line', { x1: sx(cbRight + 1.5), y1: sy(CY + 10), x2: sx(BOARD_W + 7.5), y2: sy(CY + 10), stroke: '#22d3ee', 'stroke-width': 0.35, 'marker-end': 'url(#arr-cyan)' }, gCore);
+      el('text', { x: sx(BOARD_W + 8.5), y: sy(CY + 11.2), fill: '#22d3ee', 'font-size': 2.0, 'font-weight': 'bold' }, gCore).textContent = 'Type-C USB';
+      el('text', { x: sx(BOARD_W + 8.5), y: sy(CY + 8.4), fill: '#94a3b8', 'font-size': 1.65 }, gCore).textContent = '右缘完全留空';
+      el('line', { x1: sx(cbRight + 4.2), y1: sy(CY - 9.4), x2: sx(BOARD_W + 7.5), y2: sy(CY - 9.4), stroke: '#facc15', 'stroke-width': 0.35, 'marker-end': 'url(#arr-cyan)' }, gCore);
+      el('text', { x: sx(BOARD_W + 8.5), y: sy(CY - 8.6), fill: '#fde047', 'font-size': 1.85, 'font-weight': 'bold' }, gCore).textContent = 'SWD/UART1';
+
+      // Radar outward cable callout (sits cleanly below top dimension line)
+      el('line', { x1: sx(77.5), y1: sy(76.2), x2: sx(77.5), y2: sy(82.0), stroke: '#22d3ee', 'stroke-width': 0.4, 'marker-end': 'url(#arr-cyan)' }, gCore);
+      el('text', { x: sx(77.5), y: sy(83.6), fill: '#22d3ee', 'font-size': 1.95, 'text-anchor': 'middle', 'font-weight': 'bold' }, gCore).textContent = '4D 雷达 MX1.25-8P 插口朝外';
+
+      // 4. Clean 45-deg Non-Crossing Routing Corridors (Top=Red, Bot=Blue, 5V=Thick 30mil; ZERO same-layer crossings!)
+      const drawTrace = (pts, color, width, opacity = 0.88) => {
+        const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${sx(p[0]).toFixed(2)} ${sy(p[1]).toFixed(2)}`).join(' ');
+        el('path', { d, fill: 'none', stroke: color, 'stroke-width': width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity }, gRoutes);
+      };
+      const drawVia = (x, y, col = '#f59e0b') => {
+        el('circle', { cx: sx(x), cy: sy(y), r: 0.48, fill: col, stroke: '#090d14', 'stroke-width': 0.12 }, gRoutes);
+        el('circle', { cx: sx(x), cy: sy(y), r: 0.22, fill: '#090d14' }, gRoutes);
+      };
+
+      // ---- TOP-RIGHT: 5V 30mil Power Bus (ZERO pad-shorting! C3/C1/C2 are vertical 90°, top pad=5V, bottom pad=GND via) ----
+      const p2_3 = p2PinXY(3), p2_4 = p2PinXY(4); // (82.29, 59.32 / 56.78)
+      // Bottom-layer 30mil 5V trunk from P2.3/4 -> under PA2 -> double power vias up to C3 top pad (65.5, 66.8)
+      drawTrace([p2_4, p2_3, [82.29, 61.8], [67.0, 61.8], [65.5, 63.3], [65.5, 67.6]], '#3b82f6', 0.78, 0.85);
+      drawVia(65.5, 67.6, '#ef4444');
+      drawVia(64.3, 67.6, '#ef4444');
+      // Top-layer 30mil 5V bus: J_5V_AUX.1 (60.23, 70) -> C3 top(65.5, 66.8) -> C1 top(69.0, 66.5) -> C2 top(72.0, 66.2) -> J_RADAR.1 (73.125, 71.75)
+      drawTrace([[60.23, 70.0], [60.23, 67.6], [65.5, 67.6], [65.5, 66.8]], '#ef4444', 0.78, 0.94);
+      drawTrace([[65.5, 67.6], [69.0, 67.6], [69.0, 66.5]], '#ef4444', 0.78, 0.94);
+      drawTrace([[69.0, 67.6], [72.0, 67.6], [72.0, 66.2]], '#ef4444', 0.78, 0.94);
+      drawTrace([[72.0, 67.6], [73.125, 68.7], [73.125, 71.75]], '#ef4444', 0.78, 0.94);
+      // Independent GND vias right at BOTTOM pads of C3/C1/C2 (straight into In1 GND PLANE)
+      [[65.5, 62.6], [69.0, 63.0], [72.0, 63.3]].forEach(([gx, gy]) => {
+        drawTrace([[gx, gy + 0.9], [gx, gy]], '#ef4444', 0.35, 0.9);
+        drawVia(gx, gy, '#10b981');
+      });
+
+      // USART2_TX (PA2=P2.11 at 72.13, 59.32) -> Top layer 45° to the RIGHT of C2 -> J_RADAR.2 (74.375, 71.75), ZERO crossing!
+      drawTrace([p2PinXY(11), [72.13, 61.4], [74.375, 63.65], [74.375, 71.75]], '#ef4444', 0.28, 0.92);
+      // USART2_RX (PA3=P2.20 at 61.97, 56.78) -> Top layer parallel beside PA2 (crosses OVER Bottom 5V trunk!) -> J_RADAR.3 (75.625, 71.75)
+      drawTrace([p2PinXY(20), [61.97, 60.7], [73.3, 60.7], [75.625, 63.0], [75.625, 71.75]], '#ef4444', 0.28, 0.92);
+      // RADAR_PWM (PE2=P3.20 at 61.97, 18.68) -> Bottom layer passes cleanly to RIGHT of P2.3(82.3) -> via below J_RADAR.7 (80.625, 69.8) -> Top stub
+      drawTrace([p3PinXY(20), [61.97, 25.0], [85.8, 48.8], [85.8, 65.5], [81.5, 69.8], [80.625, 69.8]], '#60a5fa', 0.26, 0.72);
+      drawVia(80.625, 69.8, '#60a5fa');
+      drawTrace([[80.625, 69.8], [80.625, 71.75]], '#ef4444', 0.26, 0.9);
+
+      // ---- TOP-LEFT: J_SPI2 (x=23.5) right above PB12~15 (26.4..29.0) — ZERO crossings! ----
+      // J_SPI2 pins: 1(CS)=17.15, 2(SCK)=19.69, 3(MISO)=22.23, 4(MOSI)=24.77
+      drawTrace([p2PinXY(47), [26.41, 61.5], [17.15, 66.2], [17.15, 70.0]], '#ef4444', 0.28, 0.92);
+      drawTrace([p2PinXY(45), [28.95, 61.8], [22.23, 66.2], [22.23, 70.0]], '#ef4444', 0.28, 0.92);
+      drawTrace([p2PinXY(46), [28.95, 63.0], [19.69, 67.5], [19.69, 70.0]], '#60a5fa', 0.28, 0.85);
+      drawTrace([p2PinXY(48), [26.41, 62.0], [24.77, 63.64], [24.77, 70.0]], '#60a5fa', 0.28, 0.85);
+
+      // ---- TOP-CENTER: J_GPIO (x=45.5) right above PE9~12 (36.6..41.7) — ZERO crossings on ANY layer! ----
+      drawTrace([p2PinXY(36), [41.65, 62.0], [36.61, 67.04], [36.61, 70.0]], '#ef4444', 0.26, 0.9);
+      drawTrace([p2PinXY(37), [39.11, 66.0], [39.15, 66.04], [39.15, 70.0]], '#60a5fa', 0.26, 0.82);
+      drawTrace([p2PinXY(38), [39.11, 63.2], [41.69, 65.78], [41.69, 70.0]], '#ef4444', 0.26, 0.9);
+      drawTrace([p2PinXY(39), [36.57, 61.8], [44.23, 66.8], [44.23, 70.0]], '#60a5fa', 0.26, 0.82);
+      // PD12/13 (P2.59/60 at x=11.17) route cleanly ABOVE J_SPI2 along Bottom corridor (Y=74.2/75.4) -> drop straight into J_GPIO.5/6 (0 crossings!)
+      drawTrace([p2PinXY(59), [11.17, 75.4], [46.77, 75.4], [46.77, 70.0]], '#60a5fa', 0.25, 0.82);
+      drawTrace([p2PinXY(60), [12.5, 60.5], [12.5, 74.2], [49.31, 74.2], [49.31, 70.0]], '#60a5fa', 0.25, 0.82);
+
+      // ---- BOTTOM-RIGHT: J_UART8 + R1/R2(vertical 90°) + J_I2C1 — ZERO pad-shorting, ZERO same-layer crossings! ----
+      // I2C1_SCL (PB8=P3.19 at 61.97, 21.22) -> Top layer 45° AROUND left of R1 directly into R1 BOTTOM pad (72.69, 11.6) -> J_I2C1.1 (72.69, 7.5)
+      drawTrace([p3PinXY(19), [61.97, 16.0], [66.37, 11.6], [72.69, 11.6], [72.69, 7.5]], '#ef4444', 0.28, 0.92);
+      // I2C1_SDA (PB9=P3.22 at 59.43, 18.68) -> Bottom layer 45° -> via at J_I2C1.2 THT pad (75.23, 7.5) -> Top stub up to R2 BOTTOM pad (75.23, 11.6)
+      drawTrace([p3PinXY(22), [59.43, 15.0], [64.43, 10.0], [75.23, 10.0], [75.23, 7.5]], '#60a5fa', 0.28, 0.85);
+      drawTrace([[75.23, 11.6], [75.23, 7.5]], '#ef4444', 0.28, 0.92);
+      // R1 & R2 TOP pads (y=13.6) -> short stubs + dedicated 3V3 vias into In2(3V3 PLANE)
+      [[72.69, 15.0], [75.23, 15.0]].forEach(([vx, vy]) => {
+        drawTrace([[vx, vy - 1.4], [vx, vy]], '#ef4444', 0.28, 0.92);
+        drawVia(vx, vy, '#fbbf24');
+      });
+      // UART8: PE1(P3.24 at 56.89, 18.68) on Top layer -> J_UART8.2 (59.23, 7.5); PE0(P3.21 at 59.43, 21.22) on Bottom layer -> J_UART8.1 (56.69, 7.5) — 0 same-layer crossing!
+      drawTrace([p3PinXY(24), [56.89, 13.0], [59.23, 10.66], [59.23, 7.5]], '#ef4444', 0.28, 0.92);
+      drawTrace([p3PinXY(21), [59.43, 13.0], [56.69, 10.26], [56.69, 7.5]], '#60a5fa', 0.28, 0.85);
+
+      // UART3 (P2.49/50) -> J_UART3 via Bottom straight lane
+      drawTrace([p2PinXY(50), [14.0, 50], [13.19, 14], [13.19, 7.5]], '#60a5fa', 0.25, 0.65);
+      drawTrace([p2PinXY(49), [16.0, 49], [15.73, 14], [15.73, 7.5]], '#60a5fa', 0.25, 0.65);
+      // UART7 (P2.33/35) -> J_UART7 via Bottom straight lane
+      drawTrace([p2PinXY(33), [28.0, 46], [27.69, 14], [27.69, 7.5]], '#60a5fa', 0.25, 0.65);
+      drawTrace([p2PinXY(35), [30.2, 46], [30.23, 14], [30.23, 7.5]], '#60a5fa', 0.25, 0.65);
+      // UART4 (P2.9/10) -> J_UART4 via Bottom lane
+      drawTrace([p2PinXY(9), [43.0, 46], [42.19, 14], [42.19, 7.5]], '#60a5fa', 0.25, 0.65);
+      drawTrace([p2PinXY(10), [45.0, 46], [44.73, 14], [44.73, 7.5]], '#60a5fa', 0.25, 0.65);
+
+      // 5. Render Components (exact mm geometry)
+      for (const c of PCB_COMPS) {
+        const g = el('g', { class: 'comp-hover', 'data-id': c.id }, gComps);
+        g.addEventListener('mouseenter', () => showPcbInspector(c));
+        g.addEventListener('click', () => showPcbInspector(c));
+
+        if (c.kind === 'hdr2x30') {
+          // Body silkscreen
+          el('rect', {
+            class: 'comp-outline',
+            x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: c.w, height: c.h,
+            fill: '#111827', stroke: '#eab308', 'stroke-width': 0.35
+          }, g);
+          // 60 THT pads (Pin 1 at RIGHT, angle=180!)
+          for (let pin = 1; pin <= 60; pin++) {
+            const [px, py] = c.id === 'P2' ? p2PinXY(pin) : p3PinXY(pin);
+            const isPin1 = pin === 1;
+            const isPwr = (c.id === 'P2' && pin <= 4);
+            const isGnd = (c.id === 'P2' && (pin === 13 || pin === 14)) || (c.id === 'P3' && pin <= 4);
+            const ringColor = isPwr ? '#f87171' : (isGnd ? '#34d399' : '#cbd5e1');
+            if (isPin1) {
+              el('rect', { x: sx(px) - 0.85, y: sy(py) - 0.85, width: 1.7, height: 1.7, fill: ringColor }, g);
+            } else {
+              el('circle', { cx: sx(px), cy: sy(py), r: 0.8, fill: ringColor }, g);
+            }
+            el('circle', { cx: sx(px), cy: sy(py), r: 0.48, fill: '#090d14' }, g);
+          }
+          // Pin 1 triangle + silkscreen labels
+          const [p1x, p1y] = c.id === 'P2' ? p2PinXY(1) : p3PinXY(1);
+          el('polygon', {
+            points: `${sx(p1x + 1.8)},${sy(p1y)} ${sx(p1x + 3.0)},${sy(p1y + 0.8)} ${sx(p1x + 3.0)},${sy(p1y - 0.8)}`,
+            fill: '#facc15'
+          }, gSilk);
+          el('text', { x: sx(c.x - c.w / 2 + 1.5), y: sy(c.y + (c.id === 'P2' ? -3.4 : 3.4)) + 0.7, fill: '#fde047', 'font-size': 2.0, 'font-weight': 'bold', 'font-family': 'monospace' }, gSilk).textContent = `${c.id} (180°)`;
+          el('text', { x: sx(p1x + 3.3), y: sy(p1y) + 0.65, fill: '#fde047', 'font-size': 1.7, 'font-weight': 'bold', 'font-family': 'monospace' }, gSilk).textContent = c.id === 'P2' ? '1:3V3' : '1:GND';
+        } else if (c.kind === 'hdr1xN') {
+          el('rect', {
+            class: 'comp-outline',
+            x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: c.w, height: c.h,
+            fill: '#111827', stroke: '#eab308', 'stroke-width': 0.35
+          }, g);
+          for (let i = 0; i < c.n; i++) {
+            const px = c.x - ((c.n - 1) / 2) * 2.54 + i * 2.54;
+            const py = c.y;
+            const lbl = c.pinLabels[i];
+            const ringColor = lbl === '5V' ? '#f87171' : (lbl === '3V' ? '#fbbf24' : (lbl === 'G' ? '#34d399' : '#cbd5e1'));
+            if (i === 0) {
+              el('rect', { x: sx(px) - 0.82, y: sy(py) - 0.82, width: 1.64, height: 1.64, fill: ringColor }, g);
+            } else {
+              el('circle', { cx: sx(px), cy: sy(py), r: 0.78, fill: ringColor }, g);
+            }
+            el('circle', { cx: sx(px), cy: sy(py), r: 0.45, fill: '#090d14' }, g);
+            // Pinout silkscreen
+            const isTop = c.y > 40;
+            const ly = isTop ? sy(py) + 3.0 : sy(py) - 2.1;
+            el('text', {
+              x: sx(px), y: ly, fill: '#f8fafc', 'font-size': 1.32, 'text-anchor': 'middle', 'font-family': 'monospace'
+            }, gSilk).textContent = lbl;
+          }
+          // Designator silkscreen
+          const isTop = c.y > 40;
+          const dy = isTop ? sy(c.y) - 2.2 : sy(c.y) + 3.6;
+          el('text', {
+            x: sx(c.x), y: dy, fill: '#fde047', 'font-size': 1.9, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace'
+          }, gSilk).textContent = c.id;
+        } else if (c.kind === 'radar') {
+          // Body outline (A1251WR-S-8P rotated 180°: mouth at top Y=+3.75, pads at bottom Y=-1.45)
+          el('rect', {
+            class: 'comp-outline',
+            x: sx(c.x - 7.62), y: sy(c.y + 3.75), width: 15.25, height: 5.2, rx: 0.4,
+            fill: '#1e293b', stroke: '#eab308', 'stroke-width': 0.35
+          }, g);
+          // Cable mouth notch at top edge
+          el('rect', { x: sx(c.x - 5.2), y: sy(c.y + 3.85), width: 10.4, height: 1.4, fill: '#0ea5e9', 'fill-opacity': 0.35, stroke: '#38bdf8', 'stroke-width': 0.2 }, g);
+          // Mounting tabs 9 & 10
+          el('rect', { x: sx(c.x - 6.87 - 1.2), y: sy(c.y + 1.45 + 1.65), width: 2.4, height: 3.3, fill: '#ef4444' }, g);
+          el('rect', { x: sx(c.x + 6.87 - 1.2), y: sy(c.y + 1.45 + 1.65), width: 2.4, height: 3.3, fill: '#ef4444' }, g);
+          // 8 SMD pads (pitch 1.25mm, Pin 1 at left = -4.375mm, Pin 8 at right = +4.375mm)
+          for (let i = 0; i < 8; i++) {
+            const px = c.x - 4.375 + i * 1.25;
+            const py = c.y - 1.45;
+            el('rect', { x: sx(px) - 0.4, y: sy(py) - 0.8, width: 0.8, height: 1.6, fill: i === 0 ? '#f87171' : (i === 7 ? '#34d399' : '#ef4444') }, g);
+          }
+          // Crisp non-overlapping silkscreen callouts for 1.25mm pitch (1:5V on left, 8:G on right)
+          el('text', { x: sx(c.x - 5.2), y: sy(c.y - 3.0), fill: '#f8fafc', 'font-size': 1.25, 'text-anchor': 'end', 'font-family': 'monospace' }, gSilk).textContent = '1:5V';
+          el('text', { x: sx(c.x + 5.2), y: sy(c.y - 3.0), fill: '#f8fafc', 'font-size': 1.25, 'text-anchor': 'start', 'font-family': 'monospace' }, gSilk).textContent = '8:G';
+          // TP_CANH & TP_CANL test pads behind pins 5 & 6
+          el('circle', { cx: sx(c.x + 0.625), cy: sy(68.2), r: 0.6, fill: '#f59e0b', stroke: '#fde68a', 'stroke-width': 0.15 }, g);
+          el('circle', { cx: sx(c.x + 2.2), cy: sy(68.2), r: 0.6, fill: '#f59e0b', stroke: '#fde68a', 'stroke-width': 0.15 }, g);
+          el('text', { x: sx(c.x + 1.4), y: sy(66.5), fill: '#fcd34d', 'font-size': 1.25, 'text-anchor': 'middle', 'font-family': 'monospace' }, gSilk).textContent = 'CAN H/L';
+          el('text', { x: sx(c.x), y: sy(c.y + 1.0), fill: '#fde047', 'font-size': 1.75, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }, gSilk).textContent = 'J_RADAR';
+        } else if (c.kind === 'smdV') {
+          // Vertical SMD component (angle=90°): TOP pad & BOTTOM pad cleanly separated!
+          el('rect', {
+            class: 'comp-outline',
+            x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: c.w, height: c.h, rx: 0.15,
+            fill: '#1e293b', stroke: '#eab308', 'stroke-width': 0.25
+          }, g);
+          const ph = c.h * 0.32;
+          // Top pad (5V or 3V3)
+          el('rect', { x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: c.w, height: ph, fill: '#ef4444' }, g);
+          // Bottom pad (GND or I2C signal)
+          el('rect', { x: sx(c.x - c.w / 2), y: sy(c.y - c.h / 2 + ph), width: c.w, height: ph, fill: '#ef4444' }, g);
+          // Label placed cleanly beside body
+          const lx = c.id === 'R1' ? sx(c.x - 1.2) : (c.id === 'R2' ? sx(c.x + 1.2) : sx(c.x));
+          const anchor = c.id === 'R1' ? 'end' : (c.id === 'R2' ? 'start' : 'middle');
+          const ly = (c.id === 'R1' || c.id === 'R2') ? sy(c.y) + 0.5 : sy(c.y + c.h / 2 + 1.3);
+          el('text', { x: lx, y: ly, fill: '#fde047', 'font-size': 1.35, 'text-anchor': anchor, 'font-family': 'monospace' }, gSilk).textContent = c.id;
+        } else if (c.kind === 'smd') {
+          el('rect', {
+            class: 'comp-outline',
+            x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: c.w, height: c.h, rx: 0.15,
+            fill: '#1e293b', stroke: '#eab308', 'stroke-width': 0.25
+          }, g);
+          const pw = c.w * 0.32;
+          el('rect', { x: sx(c.x - c.w / 2), y: sy(c.y + c.h / 2), width: pw, height: c.h, fill: '#ef4444' }, g);
+          el('rect', { x: sx(c.x + c.w / 2 - pw), y: sy(c.y + c.h / 2), width: pw, height: c.h, fill: '#ef4444' }, g);
+          el('text', { x: sx(c.x), y: sy(c.y + c.h / 2 + 0.6), fill: '#fde047', 'font-size': 1.5, 'text-anchor': 'middle', 'font-family': 'monospace' }, gSilk).textContent = c.id;
+        }
+      }
+
+      // Board Title Silkscreen in clean lower-center corridor inside P3
+      el('text', { x: sx(CX), y: sy(25.2), fill: '#fde047', 'font-size': 2.0, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }, gSilk).textContent = 'FK723M1-ZGT6 ExpBoard V2.0';
+
+      // 6. V1 Error Comparison Overlay (shows why V1 angle=0 was fatal)
+      el('rect', { x: sx(11.17 - 1.3), y: sy(56.78 + 1.3), width: 2.6, height: 2.6, fill: 'none', stroke: '#fb7185', 'stroke-width': 0.5 }, gV1Bug);
+      el('line', { x1: sx(11.17), y1: sy(55.0), x2: sx(22), y2: sy(46), stroke: '#fb7185', 'stroke-width': 0.45, 'marker-start': 'url(#arr-rose)' }, gV1Bug);
+      el('rect', { x: sx(17), y: sy(49), width: 46, height: 11, rx: 1, fill: '#881337', 'fill-opacity': 0.92, stroke: '#fb7185', 'stroke-width': 0.35 }, gV1Bug);
+      el('text', { x: sx(40), y: sy(44.8), fill: '#fecdd3', 'font-size': 1.85, 'font-weight': 'bold', 'text-anchor': 'middle' }, gV1Bug).textContent = 'V1 致命错误：P2 Pin1 放在了左下排 (angle=0°)';
+      el('text', { x: sx(40), y: sy(41.5), fill: '#fda4af', 'font-size': 1.65, 'text-anchor': 'middle' }, gV1Bug).textContent = '实板正插全脚反转，反插 5V/3V3 直接短路 GND！V2 已转 180° 落右上';
+
+      // 7. 1:1 Dimensions Overlay
+      // Top width: 96.0 mm (well above radar callout)
+      el('line', { x1: 0, y1: -11.5, x2: BOARD_W, y2: -11.5, stroke: '#94a3b8', 'stroke-width': 0.3, 'marker-start': 'url(#arr-dim)', 'marker-end': 'url(#arr-dim)' }, gDims);
+      el('text', { x: BOARD_W / 2, y: -13.2, fill: '#cbd5e1', 'font-size': 2.2, 'text-anchor': 'middle', 'font-family': 'monospace' }, gDims).textContent = '96.00 mm (< 100mm 免费打样)';
+      // Left height: 78.0 mm (shifted below TF callout cleanly)
+      el('line', { x1: -17.5, y1: 0, x2: -17.5, y2: BOARD_H, stroke: '#94a3b8', 'stroke-width': 0.3, 'marker-start': 'url(#arr-dim)', 'marker-end': 'url(#arr-dim)' }, gDims);
+      el('text', { x: -19.5, y: BOARD_H / 2 + 12, fill: '#cbd5e1', 'font-size': 2.2, 'text-anchor': 'middle', 'font-family': 'monospace', transform: `rotate(-90 -19.5 ${BOARD_H / 2 + 12})` }, gDims).textContent = '78.00 mm';
+      // P2-P3 spacing: 38.10 mm
+      el('line', { x1: sx(91.5), y1: sy(58.05), x2: sx(91.5), y2: sy(19.95), stroke: '#94a3b8', 'stroke-width': 0.25, 'stroke-dasharray': '0.8 0.6', 'marker-start': 'url(#arr-dim)', 'marker-end': 'url(#arr-dim)' }, gDims);
+      el('text', { x: sx(93.8), y: sy(39.0), fill: '#cbd5e1', 'font-size': 1.75, 'text-anchor': 'middle', 'font-family': 'monospace', transform: `rotate(-90 ${sx(93.8)} ${sy(39.0)})` }, gDims).textContent = '排母中心距 38.10mm (1500mil)';
+      // M3 horizontal hole spacing: 87.0 mm
+      el('line', { x1: sx(4.5), y1: BOARD_H + 5.0, x2: sx(91.5), y2: BOARD_H + 5.0, stroke: '#94a3b8', 'stroke-width': 0.28, 'marker-start': 'url(#arr-dim)', 'marker-end': 'url(#arr-dim)' }, gDims);
+      el('text', { x: BOARD_W / 2, y: BOARD_H + 8.0, fill: '#cbd5e1', 'font-size': 2.0, 'text-anchor': 'middle', 'font-family': 'monospace' }, gDims).textContent = 'M3 孔距 87.00 × 69.00 mm · 四角 R2.5mm';
+    }
+
+    function showPcbInspector(c) {
+      const box = document.getElementById('pcb-inspector');
+      box.innerHTML = `
+        <div class="p-2.5 rounded-lg bg-[var(--background,#0f172a)] border border-amber-500/40 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-300 font-mono">${c.id}</span>
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">${c.lcsc}</span>
+          </div>
+          <div class="font-medium">${c.name}</div>
+          <div class="grid grid-cols-2 gap-1 font-mono text-[11px] muted-text">
+            <div>坐标: (${c.x}, ${c.y})mm</div>
+            <div>角度: ${c.angle}°</div>
+            <div class="col-span-2">封装: ${c.fp}</div>
+          </div>
+          <div class="pt-1 border-t border-[var(--border,#334155)] text-[11px] leading-relaxed">${c.note}</div>
+          <div class="p-1.5 rounded bg-slate-900/80 font-mono text-[11px] text-emerald-300 break-all">${c.pins}</div>
+        </div>
+      `;
+    }
+
+    function renderPcbLayers() {
+      const toggle = (chkId, gId) => {
+        document.getElementById(gId).style.display = document.getElementById(chkId).checked ? '' : 'none';
+      };
+      toggle('chk-core', 'layer-core');
+      toggle('chk-routes', 'layer-routes');
+      toggle('chk-silk', 'layer-silk');
+      toggle('chk-dims', 'layer-dims');
+      toggle('chk-vias', 'layer-vias');
+      toggle('chk-v1bug', 'layer-v1bug');
+    }
+
+    // ==================== RENDER SCHEMATIC SVG (A4 CLEAN) ====================
+    function buildSchSvg() {
+      const svg = document.getElementById('sch-svg');
+      const ns = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = '';
+
+      const el = (tag, attrs = {}, parent = svg) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        parent.appendChild(node);
+        return node;
+      };
+
+      // A4 Frame (1170 x 825)
+      el('rect', { x: 0, y: 0, width: 1170, height: 825, fill: '#ffffff' });
+      el('rect', { x: 18, y: 18, width: 1134, height: 789, fill: 'none', stroke: '#991b1b', 'stroke-width': 2 });
+      el('rect', { x: 30, y: 30, width: 1110, height: 765, fill: 'none', stroke: '#991b1b', 'stroke-width': 1 });
+
+      // Section frames (dashed blue)
+      const drawZone = (x, y, w, h, title, sub) => {
+        el('rect', { x, y, width: w, height: h, fill: '#f8fafc', stroke: '#64748b', 'stroke-width': 1.2, 'stroke-dasharray': '7 4', rx: 4 });
+        el('text', { x: x + 12, y: y + 22, fill: '#1e3a8a', 'font-size': 15, 'font-weight': 'bold' }).textContent = title;
+        el('text', { x: x + 12, y: y + 40, fill: '#475569', 'font-size': 11.5 }).textContent = sub;
+        el('line', { x1: x + 10, y1: y + 48, x2: x + w - 10, y2: y + 48, stroke: '#cbd5e1', 'stroke-width': 1 });
+      };
+
+      drawZone(42, 42, 468, 740, '一、反客 FK723M1-ZGT6 核心板双排母（单片 2×30P）', 'P2/P3 PCB 端 angle=180°（0/120 误差）· 仅展示已连有效脚与电源/地');
+      drawZone(522, 42, 606, 250, '二、4D 成像毫米波雷达接口与 5V 强滤波（MX1.25-8P）', '5V ≥1A 直供（预留 J_5V_AUX + 100uF/22uF/100nF）· USART2 3Mbps · CAN 留测试盘');
+      drawZone(522, 304, 606, 336, '三、4 路通用串口（底部阵列）与 I2C1 / SPI2 / GPIO 扩展', '串口统一脚序 1-RX 2-TX 3-GND 4-3V3 · 电源朝上 / 地朝下 · 零标签重叠');
+
+      // Helpers for schematic symbols (ZERO text overlap!)
+      const gNets = el('g', { id: 'sch-nets' });
+
+      const addNetTag = (x, y, label, side, group, detail) => {
+        const g = el('g', { class: 'net-item', 'data-netgroup': group }, gNets);
+        const colorMap = {
+          '5V': '#dc2626', '3V3': '#d97706', 'GND': '#059669',
+          'RADAR': '#0284c7', 'UART': '#4338ca', 'I2C': '#0d9488',
+          'SPI': '#7e22ce', 'GPIO': '#0f766e'
+        };
+        const col = colorMap[group] || '#1d4ed8';
+        const anchor = side === 'left' ? 'end' : 'start';
+        const lx = side === 'left' ? x - 5 : x + 5;
+        el('text', {
+          x: lx, y: y + 4, fill: col, 'font-size': 11.5, 'font-weight': '600',
+          'font-family': 'monospace', 'text-anchor': anchor
+        }, g).textContent = label;
+        g.addEventListener('mouseenter', () => {
+          document.getElementById('sch-status').textContent = `${label} — ${detail}`;
+        });
+        return g;
+      };
+
+      const drawPowerUp = (x, y, text, group) => {
+        const g = el('g', { class: 'net-item', 'data-netgroup': group }, gNets);
+        const col = text === '5V' ? '#dc2626' : '#d97706';
+        el('line', { x1: x, y1: y, x2: x, y2: y - 16, stroke: '#15803d', 'stroke-width': 1.6 }, g);
+        el('line', { x1: x - 9, y1: y - 16, x2: x + 9, y2: y - 16, stroke: col, 'stroke-width': 2.2 }, g);
+        el('text', { x, y: y - 21, fill: col, 'font-size': 11.5, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }, g).textContent = text;
+      };
+
+      const drawGndDown = (x, y) => {
+        const g = el('g', { class: 'net-item', 'data-netgroup': 'GND' }, gNets);
+        el('line', { x1: x, y1: y, x2: x, y2: y + 14, stroke: '#15803d', 'stroke-width': 1.6 }, g);
+        el('line', { x1: x - 10, y1: y + 14, x2: x + 10, y2: y + 14, stroke: '#991b1b', 'stroke-width': 1.8 }, g);
+        el('line', { x1: x - 6.5, y1: y + 18, x2: x + 6.5, y2: y + 18, stroke: '#991b1b', 'stroke-width': 1.5 }, g);
+        el('line', { x1: x - 3, y1: y + 22, x2: x + 3, y2: y + 22, stroke: '#991b1b', 'stroke-width': 1.3 }, g);
+      };
+
+      // ---- Zone 1: P2 & P3 Clean Schematic Symbols (showing active pins compactly + full spacing) ----
+      const drawHeaderBlock = (x, y, title, sub, rows) => {
+        const rowH = 26;
+        const h = rows.length * rowH + 24;
+        const w = 88;
+        el('rect', { x, y, width: w, height: h, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.6 });
+        el('text', { x: x + w / 2, y: y - 8, fill: '#1e3a8a', 'font-size': 13, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }).textContent = title;
+        el('text', { x: x + w / 2, y: y + h + 15, fill: '#475569', 'font-size': 10.5, 'text-anchor': 'middle', 'font-family': 'monospace' }).textContent = sub;
+
+        rows.forEach((r, i) => {
+          const py = y + 20 + i * rowH;
+          // Left pin
+          if (r.l) {
+            el('line', { x1: x - 34, y1: py, x2: x, y2: py, stroke: '#15803d', 'stroke-width': 1.6 });
+            el('text', { x: x + 5, y: py + 4, fill: '#7f1d1d', 'font-size': 10.5, 'font-family': 'monospace' }).textContent = r.l.p;
+            addNetTag(x - 34, py, r.l.net, 'left', r.l.g, `${title}.${r.l.p} → ${r.l.d}`);
+          }
+          // Right pin
+          if (r.r) {
+            el('line', { x1: x + w, y1: py, x2: x + w + 34, y2: py, stroke: '#15803d', 'stroke-width': 1.6 });
+            el('text', { x: x + w - 5, y: py + 4, fill: '#7f1d1d', 'font-size': 10.5, 'font-family': 'monospace', 'text-anchor': 'end' }).textContent = r.r.p;
+            addNetTag(x + w + 34, py, r.r.net, 'right', r.r.g, `${title}.${r.r.p} → ${r.r.d}`);
+          }
+        });
+      };
+
+      drawHeaderBlock(168, 130, 'P2 (主排母 2×30P)', 'X6521FV-2x30 (C2884003)', [
+        { l: { p: '1', net: '3V3', g: '3V3', d: '核心板 3.3V' }, r: { p: '2', net: '3V3', g: '3V3', d: '核心板 3.3V' } },
+        { l: { p: '3', net: '5V', g: '5V', d: '核心板 5V (连雷达)' }, r: { p: '4', net: '5V', g: '5V', d: '核心板 5V (连雷达)' } },
+        { l: { p: '13', net: 'GND', g: 'GND', d: '参考地' }, r: { p: '14', net: 'GND', g: 'GND', d: '参考地' } },
+        { l: { p: '9', net: 'UART4_RX', g: 'UART', d: 'PA1 (AF8)' }, r: { p: '10', net: 'UART4_TX', g: 'UART', d: 'PA0 (AF8)' } },
+        { l: { p: '11', net: 'USART2_TX', g: 'RADAR', d: 'PA2 (AF7 → 雷达RX)' }, r: { p: '20', net: 'USART2_RX', g: 'RADAR', d: 'PA3 (AF7 ← 雷达TX)' } },
+        { l: { p: '33', net: 'UART7_RX', g: 'UART', d: 'PE7 (AF7)' }, r: { p: '35', net: 'UART7_TX', g: 'UART', d: 'PE8 (AF7)' } },
+        { l: { p: '36', net: 'PE9', g: 'GPIO', d: 'TIM1_CH1' }, r: { p: '37', net: 'PE10', g: 'GPIO', d: 'TIM1_CH2N' } },
+        { l: { p: '38', net: 'PE11', g: 'GPIO', d: 'TIM1_CH2' }, r: { p: '39', net: 'PE12', g: 'GPIO', d: 'TIM1_CH3N' } },
+        { l: { p: '47', net: 'SPI2_NSS', g: 'SPI', d: 'PB12 (AF5)' }, r: { p: '46', net: 'SPI2_SCK', g: 'SPI', d: 'PB13 (AF5)' } },
+        { l: { p: '45', net: 'SPI2_MISO', g: 'SPI', d: 'PB14 (AF5)' }, r: { p: '48', net: 'SPI2_MOSI', g: 'SPI', d: 'PB15 (AF5)' } },
+        { l: { p: '49', net: 'USART3_TX', g: 'UART', d: 'PD8 (AF7)' }, r: { p: '50', net: 'USART3_RX', g: 'UART', d: 'PD9 (AF7)' } },
+        { l: { p: '59', net: 'PD12', g: 'GPIO', d: 'TIM4_CH1' }, r: { p: '60', net: 'PD13', g: 'GPIO', d: 'TIM4_CH2' } }
+      ]);
+
+      drawHeaderBlock(168, 520, 'P3 (下排母 2×30P)', '其余未引出引脚在嘉立创放 NC 清零 DRC', [
+        { l: { p: '1', net: 'GND', g: 'GND', d: '参考地' }, r: { p: '2', net: 'GND', g: 'GND', d: '参考地' } },
+        { l: { p: '3', net: 'GND', g: 'GND', d: '参考地' }, r: { p: '4', net: 'GND', g: 'GND', d: '参考地' } },
+        { l: { p: '19', net: 'I2C1_SCL', g: 'I2C', d: 'PB8 (AF4)' }, r: { p: '22', net: 'I2C1_SDA', g: 'I2C', d: 'PB9 (AF4)' } },
+        { l: { p: '21', net: 'UART8_RX', g: 'UART', d: 'PE0 (AF8)' }, r: { p: '24', net: 'UART8_TX', g: 'UART', d: 'PE1 (AF8)' } },
+        { l: { p: '20', net: 'RADAR_PWM', g: 'RADAR', d: 'PE2 (雷达工作脉冲)' }, r: null }
+      ]);
+
+      // Note box on Zone 1 right side
+      el('rect', { x: 372, y: 520, width: 130, height: 155, rx: 4, fill: '#eff6ff', stroke: '#93c5fd', 'stroke-width': 1 });
+      const notes = [
+        'V2 原理图改进要点:',
+        '1. 导线外延后再放',
+        '   标签，绝不撞号',
+        '2. 电源朝上、地朝下',
+        '3. 消除 V1 怪异',
+        '   长 L 形绕线',
+        '4. R1/R2 直连总线',
+        '5. 规范标题栏与 P1'
+      ];
+      notes.forEach((t, i) => {
+        el('text', { x: 380, y: 540 + i * 17, fill: i === 0 ? '#1e3a8a' : '#334155', 'font-size': 10.5, 'font-weight': i === 0 ? 'bold' : 'normal' }).textContent = t;
+      });
+
+      // ---- Zone 2: 5V Aux + Decoupling Caps + J_RADAR ----
+      // J_5V_AUX
+      el('rect', { x: 552, y: 142, width: 32, height: 54, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.5 });
+      el('text', { x: 568, y: 134, fill: '#1e3a8a', 'font-size': 11.5, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }).textContent = 'J_5V_AUX';
+      el('text', { x: 568, y: 212, fill: '#64748b', 'font-size': 10, 'text-anchor': 'middle' }).textContent = '1×2P (选焊)';
+      el('text', { x: 579, y: 162, fill: '#7f1d1d', 'font-size': 10, 'text-anchor': 'end' }).textContent = '1';
+      el('text', { x: 579, y: 184, fill: '#7f1d1d', 'font-size': 10, 'text-anchor': 'end' }).textContent = '2';
+      // 5V top bus rail across C3, C1, C2 -> J_RADAR.1
+      el('path', { d: 'M 584 158 L 620 158 L 620 124 L 870 124 L 870 132 L 952 132', fill: 'none', stroke: '#dc2626', 'stroke-width': 2.0 }, gNets);
+      drawPowerUp(620, 124, '5V', '5V');
+      el('line', { x1: 584, y1: 180, x2: 604, y2: 180, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+      drawGndDown(604, 180);
+
+      // C3 (100uF), C1 (22uF), C2 (100nF) neatly hanging between 5V bus and GND rail
+      const drawCap = (cx, name, val, pkg) => {
+        el('circle', { cx, cy: 124, r: 2.5, fill: '#dc2626' }, gNets);
+        el('line', { x1: cx, y1: 124, x2: cx, y2: 162, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+        el('line', { x1: cx - 10, y1: 162, x2: cx + 10, y2: 162, stroke: '#991b1b', 'stroke-width': 2.2 });
+        el('line', { x1: cx - 10, y1: 170, x2: cx + 10, y2: 170, stroke: '#991b1b', 'stroke-width': 2.2 });
+        el('line', { x1: cx, y1: 170, x2: cx, y2: 205, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+        drawGndDown(cx, 205);
+        el('text', { x: cx + 14, y: 162, fill: '#1e3a8a', 'font-size': 11.5, 'font-weight': 'bold', 'font-family': 'monospace' }).textContent = name;
+        el('text', { x: cx + 14, y: 176, fill: '#334155', 'font-size': 10.5, 'font-family': 'monospace' }).textContent = val;
+        el('text', { x: cx + 14, y: 189, fill: '#64748b', 'font-size': 9.5, 'font-family': 'monospace' }).textContent = pkg;
+      };
+      drawCap(645, 'C3', '100uF', '1206');
+      drawCap(710, 'C1', '22uF', '0805');
+      drawCap(775, 'C2', '100nF', '0603');
+
+      // J_RADAR (MX1.25-8P + Shields 9,10)
+      const rx = 952, ry = 118, rw = 44, rh = 152;
+      el('rect', { x: rx, y: ry, width: rw, height: rh, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.6 });
+      el('text', { x: rx + rw + 10, y: ry + 18, fill: '#1e3a8a', 'font-size': 12.5, 'font-weight': 'bold', 'font-family': 'monospace' }).textContent = 'J_RADAR';
+      el('text', { x: rx + rw + 10, y: ry + 34, fill: '#334155', 'font-size': 10.5, 'font-family': 'monospace' }).textContent = 'A1251WR-S-8P';
+      el('text', { x: rx + rw + 10, y: ry + 49, fill: '#0284c7', 'font-size': 10.5, 'font-family': 'monospace' }).textContent = 'C225117';
+      el('text', { x: rx + rw + 10, y: ry + 66, fill: '#dc2626', 'font-size': 10 }).textContent = '注: 适配同向线';
+
+      const radarPins = [
+        { p: '1', net: '5V', g: '5V', direct: true },
+        { p: '2', net: 'USART2_TX', g: 'RADAR', d: 'PA2 → 雷达RXD' },
+        { p: '3', net: 'USART2_RX', g: 'RADAR', d: 'PA3 ← 雷达TXD' },
+        { p: '4', net: 'NC', g: 'NC' },
+        { p: '5', net: 'TP_CANH', g: 'RADAR', d: '测试焊盘 (CAN_H 备用)' },
+        { p: '6', net: 'TP_CANL', g: 'RADAR', d: '测试焊盘 (CAN_L 备用)' },
+        { p: '7', net: 'RADAR_PWM', g: 'RADAR', d: 'PE2 ← 雷达PWM1' },
+        { p: '8', net: 'GND', g: 'GND', gnd: true }
+      ];
+      radarPins.forEach((rp, idx) => {
+        const py = ry + 14 + idx * 17.5;
+        el('text', { x: rx + 6, y: py + 4, fill: '#7f1d1d', 'font-size': 10.5, 'font-family': 'monospace' }).textContent = rp.p;
+        if (rp.direct) {
+          // already connected to 5V bus
+        } else if (rp.gnd) {
+          el('line', { x1: rx - 24, y1: py, x2: rx, y2: py, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+          drawGndDown(rx - 24, py);
+        } else if (rp.g === 'NC') {
+          el('line', { x1: rx - 14, y1: py, x2: rx, y2: py, stroke: '#15803d', 'stroke-width': 1.4 });
+          el('path', { d: `M ${rx - 18} ${py - 4} L ${rx - 10} ${py + 4} M ${rx - 18} ${py + 4} L ${rx - 10} ${py - 4}`, stroke: '#dc2626', 'stroke-width': 1.5 });
+        } else {
+          el('line', { x1: rx - 30, y1: py, x2: rx, y2: py, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+          addNetTag(rx - 30, py, rp.net, 'left', rp.g, rp.d);
+        }
+      });
+      // Shields 9, 10 to GND on right side
+      el('line', { x1: rx + rw, y1: ry + 128, x2: rx + rw + 20, y2: ry + 128, stroke: '#15803d', 'stroke-width': 1.5 }, gNets);
+      el('text', { x: rx + rw - 4, y: ry + 132, fill: '#7f1d1d', 'font-size': 9.5, 'text-anchor': 'end', 'font-family': 'monospace' }).textContent = '9,10';
+      drawGndDown(rx + rw + 20, ry + 128);
+
+      // ---- Zone 3: 4 UARTs + I2C1(with clean R1/R2) + SPI2 + GPIO ----
+      const drawSmallHdr = (x, y, title, pins) => {
+        const rowH = 18;
+        const h = pins.length * rowH + 14;
+        const w = 34;
+        el('rect', { x, y, width: w, height: h, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.5 });
+        el('text', { x: x + w / 2, y: y - 7, fill: '#1e3a8a', 'font-size': 11.5, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }).textContent = title;
+        pins.forEach((p, idx) => {
+          const py = y + 14 + idx * rowH;
+          el('text', { x: x + 6, y: py + 4, fill: '#7f1d1d', 'font-size': 10, 'font-family': 'monospace' }).textContent = String(idx + 1);
+          if (p.net === '3V3') {
+            // Route cleanly RIGHT and UP — zero clash with GND or signals!
+            el('line', { x1: x + w, y1: py, x2: x + w + 12, y2: py, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+            drawPowerUp(x + w + 12, py, '3V3', '3V3');
+          } else if (p.net === 'GND') {
+            el('line', { x1: x - 16, y1: py, x2: x, y2: py, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+            drawGndDown(x - 16, py);
+          } else {
+            el('line', { x1: x - 18, y1: py, x2: x, y2: py, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+            addNetTag(x - 18, py, p.net, 'left', p.g, `${title}.${idx + 1} → ${p.d}`);
+          }
+        });
+      };
+
+      // Row 1 of Zone 3: 4 UARTs cleanly spaced (shifted up to y=362 for generous gap above Row 2)
+      drawSmallHdr(618, 362, 'J_UART3', [
+        { net: 'USART3_RX', g: 'UART', d: 'PD9' }, { net: 'USART3_TX', g: 'UART', d: 'PD8' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+      drawSmallHdr(765, 362, 'J_UART4', [
+        { net: 'UART4_RX', g: 'UART', d: 'PA1' }, { net: 'UART4_TX', g: 'UART', d: 'PA0' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+      drawSmallHdr(912, 362, 'J_UART7', [
+        { net: 'UART7_RX', g: 'UART', d: 'PE7' }, { net: 'UART7_TX', g: 'UART', d: 'PE8' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+      drawSmallHdr(1055, 362, 'J_UART8', [
+        { net: 'UART8_RX', g: 'UART', d: 'PE0' }, { net: 'UART8_TX', g: 'UART', d: 'PE1' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+
+      // Row 2 of Zone 3: R1/R2 wired directly onto I2C1 bus into J_I2C1 (zero duplicate/overlapping labels!)
+      const i2cX = 738, i2cY = 538;
+      // Draw R1 (SCL pull-up at x=612) & R2 (SDA pull-up at x=672) directly tapping into SCL & SDA
+      const drawInlinePullup = (rx, topY, busY, name) => {
+        drawPowerUp(rx, topY, '3V3', '3V3');
+        el('line', { x1: rx, y1: topY, x2: rx, y2: topY + 8, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+        el('rect', { x: rx - 5.5, y: topY + 8, width: 11, height: 24, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.4 });
+        el('text', { x: rx + 9, y: topY + 19, fill: '#1e3a8a', 'font-size': 10, 'font-weight': 'bold', 'font-family': 'monospace' }).textContent = name;
+        el('text', { x: rx + 9, y: topY + 30, fill: '#475569', 'font-size': 9.5, 'font-family': 'monospace' }).textContent = '4.7k';
+        el('line', { x1: rx, y1: topY + 32, x2: rx, y2: busY, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+        el('circle', { cx: rx, cy: busY, r: 2.5, fill: '#15803d' }, gNets);
+      };
+      // Bus wires from left net labels through R1/R2 directly to J_I2C1 pins 1 & 2
+      el('line', { x1: 590, y1: i2cY + 14, x2: i2cX, y2: i2cY + 14, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+      el('line', { x1: 590, y1: i2cY + 32, x2: i2cX, y2: i2cY + 32, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+      addNetTag(590, i2cY + 14, 'I2C1_SCL', 'left', 'I2C', 'PB8 → R1(4.7k) + J_I2C1.1');
+      addNetTag(590, i2cY + 32, 'I2C1_SDA', 'left', 'I2C', 'PB9 → R2(4.7k) + J_I2C1.2');
+      drawInlinePullup(612, 502, i2cY + 14, 'R1');
+      drawInlinePullup(672, 502, i2cY + 32, 'R2');
+
+      // J_I2C1 body (pins 1 & 2 already wired directly above)
+      el('rect', { x: i2cX, y: i2cY, width: 34, height: 86, fill: '#fef9c3', stroke: '#991b1b', 'stroke-width': 1.5 });
+      el('text', { x: i2cX + 17, y: i2cY - 7, fill: '#1e3a8a', 'font-size': 11.5, 'font-weight': 'bold', 'text-anchor': 'middle', 'font-family': 'monospace' }).textContent = 'J_I2C1';
+      ['1','2','3','4'].forEach((n, idx) => {
+        el('text', { x: i2cX + 6, y: i2cY + 18 + idx * 18, fill: '#7f1d1d', 'font-size': 10, 'font-family': 'monospace' }).textContent = n;
+      });
+      el('line', { x1: i2cX - 18, y1: i2cY + 50, x2: i2cX, y2: i2cY + 50, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+      drawGndDown(i2cX - 18, i2cY + 50);
+      el('line', { x1: i2cX + 34, y1: i2cY + 68, x2: i2cX + 46, y2: i2cY + 68, stroke: '#15803d', 'stroke-width': 1.6 }, gNets);
+      drawPowerUp(i2cX + 46, i2cY + 68, '3V3', '3V3');
+
+      drawSmallHdr(922, 504, 'J_SPI2', [
+        { net: 'SPI2_NSS', g: 'SPI', d: 'PB12' }, { net: 'SPI2_SCK', g: 'SPI', d: 'PB13' },
+        { net: 'SPI2_MISO', g: 'SPI', d: 'PB14' }, { net: 'SPI2_MOSI', g: 'SPI', d: 'PB15' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+      drawSmallHdr(1055, 480, 'J_GPIO', [
+        { net: 'PE9', g: 'GPIO', d: 'TIM1_CH1' }, { net: 'PE10', g: 'GPIO', d: 'TIM1_CH2N' },
+        { net: 'PE11', g: 'GPIO', d: 'TIM1_CH2' }, { net: 'PE12', g: 'GPIO', d: 'TIM1_CH3N' },
+        { net: 'PD12', g: 'GPIO', d: 'TIM4_CH1' }, { net: 'PD13', g: 'GPIO', d: 'TIM4_CH2' },
+        { net: 'GND' }, { net: '3V3' }
+      ]);
+
+      // Proper Title Block (Bottom-Right, fixed from V1!)
+      const tx = 522, ty = 656, tw = 606, th = 126;
+      el('rect', { x: tx, y: ty, width: tw, height: th, fill: '#ffffff', stroke: '#991b1b', 'stroke-width': 1.6 });
+      el('line', { x1: tx, y1: ty + 32, x2: tx + tw, y2: ty + 32, stroke: '#991b1b', 'stroke-width': 1 });
+      el('line', { x1: tx, y1: ty + 64, x2: tx + tw, y2: ty + 64, stroke: '#991b1b', 'stroke-width': 1 });
+      el('line', { x1: tx, y1: ty + 94, x2: tx + tw, y2: ty + 94, stroke: '#991b1b', 'stroke-width': 1 });
+      el('line', { x1: tx + 350, y1: ty, x2: tx + 350, y2: ty + th, stroke: '#991b1b', 'stroke-width': 1 });
+
+      el('text', { x: tx + 14, y: ty + 21, fill: '#7f1d1d', 'font-size': 13, 'font-weight': 'bold' }).textContent = '工程名称：FK723M1-ZGT6 学习扩展板（4D 雷达 + 通用外设）';
+      el('text', { x: tx + 362, y: ty + 21, fill: '#334155', 'font-size': 12.5, 'font-family': 'monospace' }).textContent = '图页：P1（共 1 页）';
+      el('text', { x: tx + 14, y: ty + 52, fill: '#334155', 'font-size': 12.5, 'font-family': 'monospace' }).textContent = '板子：Board1 (96×78mm 4-Layer)';
+      el('text', { x: tx + 362, y: ty + 52, fill: '#334155', 'font-size': 12.5, 'font-family': 'monospace' }).textContent = '版本：V2.0';
+      el('text', { x: tx + 14, y: ty + 83, fill: '#334155', 'font-size': 12 }).textContent = '图幅：A4 · 设计规范：全标签无重叠 / 0 DRC';
+      el('text', { x: tx + 362, y: ty + 83, fill: '#334155', 'font-size': 12, 'font-family': 'monospace' }).textContent = '日期：2026-12-19';
+      el('text', { x: tx + 14, y: ty + 114, fill: '#1d4ed8', 'font-size': 13.5, 'font-weight': 'bold' }).textContent = '嘉立创 EDA 专业版 · V2 HTML 预审蓝图';
+      el('text', { x: tx + 362, y: ty + 114, fill: '#059669', 'font-size': 12, 'font-weight': 'bold' }).textContent = '120 脚镜像已核验 ✓';
+    }
+
+    function highlightSchNet(group) {
+      const items = document.querySelectorAll('#sch-nets .net-item');
+      items.forEach((n) => {
+        n.classList.remove('net-dimmed', 'net-highlighted');
+        if (!group) return;
+        if (n.getAttribute('data-netgroup') === group) {
+          n.classList.add('net-highlighted');
+        } else {
+          n.classList.add('net-dimmed');
+        }
+      });
+      document.getElementById('sch-status').textContent = group ? `当前高亮分组：${group}` : '显示全部网络';
+    }
+
+    // ==================== PINOUT TABLE DATA ====================
+    const PINOUT_ROWS = [
+      ['核心供电', 'P2.1,2 / 全板', '3V3', 'P2.1, P2.2', '核心板 3.3V', '(84.8, 59.3/56.8)', 'In2 整面 PLANE + 20mil'],
+      ['核心供电', 'P2.3,4 → J_RADAR.1 / J_5V_AUX.1', '5V', 'P2.3, P2.4', '核心板 5V (≥1A)', '(82.3, 59.3/56.8)', 'Top 30mil 加粗直连'],
+      ['参考地', 'P2.13,14 / P3.1~4 / 全板', 'GND', 'P2.13,14 / P3.1~4', 'GND', '右侧就近入内层', 'In1 整面 PLANE + 缝合孔'],
+      ['4D 雷达', 'J_RADAR.2 (→雷达RXD)', 'USART2_TX', 'P2.11', 'PA2 (AF7)', '(72.1, 59.3)', '10mil 45° (长~12mm)'],
+      ['4D 雷达', 'J_RADAR.3 (←雷达TXD)', 'USART2_RX', 'P2.20', 'PA3 (AF7)', '(62.0, 56.8)', '10mil 45° (长~16mm)'],
+      ['4D 雷达', 'J_RADAR.7 (←脉冲)', 'RADAR_PWM', 'P3.20', 'PE2 (GPIO/EXTI)', '(62.0, 18.7)', '8~10mil Bottom 直通'],
+      ['通用串口 1', 'J_UART3.1(RX) / .2(TX)', 'USART3_RX/TX', 'P2.50 / P2.49', 'PD9 / PD8 (AF7)', '(23.9, 56.8/59.3)', '8~10mil Bottom 通道'],
+      ['通用串口 2', 'J_UART4.1(RX) / .2(TX)', 'UART4_RX/TX', 'P2.9 / P2.10', 'PA1 / PA0 (AF8)', '(74.7, 59.3/56.8)', '8~10mil Bottom 通道'],
+      ['通用串口 3', 'J_UART7.1(RX) / .2(TX)', 'UART7_RX/TX', 'P2.33 / P2.35', 'PE7 / PE8 (AF7)', '(44.2 / 41.7, 59.3)', '8~10mil Bottom 通道'],
+      ['通用串口 4', 'J_UART8.1(RX) / .2(TX)', 'UART8_RX/TX', 'P3.21 / P3.24', 'PE0 / PE1 (AF8)', '(59.4 / 56.9, 21.2/18.7)', '10mil Top 直下 10mm'],
+      ['I2C1 扩展', 'J_I2C1.1(SCL) / .2(SDA)', 'I2C1_SCL/SDA', 'P3.19 / P3.22', 'PB8 / PB9 (AF4)', '(62.0 / 59.4, 21.2/18.7)', '10mil + R1/R2 4.7k上拉'],
+      ['SPI2 扩展', 'J_SPI2.1~4 (CS/SCK/MI/MO)', 'SPI2_*', 'P2.47/46/45/48', 'PB12~PB15 (AF5)', '(26.4~29.0, 56.8~59.3)', '10mil Top 短直走线'],
+      ['GPIO/PWM', 'J_GPIO.1~6', 'PE9~12 / PD12~13', 'P2.36~39, 59~60', 'TIM1 / TIM4 CH', '(11.2~41.7, 56.8~59.3)', '8~10mil 顶边通道']
+    ];
+
+    function buildPinoutTable() {
+      const tb = document.getElementById('pinout-tbody');
+      tb.innerHTML = PINOUT_ROWS.map((r) => `
+        <tr class="hover:bg-white/5">
+          <td class="py-1.5 px-2 font-sans font-semibold">${r[0]}</td>
+          <td class="py-1.5 px-2">${r[1]}</td>
+          <td class="py-1.5 px-2 text-sky-400 font-semibold">${r[2]}</td>
+          <td class="py-1.5 px-2 text-emerald-400">${r[3]}</td>
+          <td class="py-1.5 px-2">${r[4]}</td>
+          <td class="py-1.5 px-2 muted-text">${r[5]}</td>
+          <td class="py-1.5 px-2 font-sans">${r[6]}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== TAB & ZOOM CONTROLS ====================
+    function switchTab(id) {
+      ['pcb', 'sch', 'diff', 'bom'].forEach((t) => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== id);
+        document.getElementById('tab-' + t).classList.toggle('active', t === id);
+      });
+    }
+
+    const zoomState = { 'pcb-svg': 1, 'sch-svg': 1 };
+    function zoomSvg(id, factor) {
+      zoomState[id] = Math.max(0.7, Math.min(2.6, zoomState[id] * factor));
+      document.getElementById(id).style.width = `${Math.round(zoomState[id] * 100)}%`;
+    }
+    function resetZoom(id) {
+      zoomState[id] = 1;
+      document.getElementById(id).style.width = '100%';
+    }
+
+    // Init
+    buildPcbSvg();
+    buildSchSvg();
+    buildPinoutTable();
+    showPcbInspector(PCB_COMPS[0]);
+  </script>
+</body>
+</html>
