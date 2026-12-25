@@ -3,140 +3,137 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCEDA AI PCB Studio — 交互式 3D 审板与 Phase 0 预审展厅</title>
+  <title>LCEDA AI PCB Studio — 通用 3D PBR 审板台与交互展厅</title>
   <style>
     :root {
-      --bg: #f3f5f8;
-      --card: #ffffff;
-      --ink: #111827;
-      --muted: #4b5563;
-      --accent: #ff4f00;
-      --border: #e5e7eb;
+      --bg: #f3f5f8; --card: #ffffff; --ink: #111827; --muted: #4b5563;
+      --accent: #ff4f00; --border: #e5e7eb; --teal: #0f766e;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      padding: 40px 24px 64px;
-      line-height: 1.55;
+      background: var(--bg); color: var(--ink); padding: 40px 24px 64px; line-height: 1.55;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
     .tag {
-      display: inline-block;
-      background: #fff1eb;
-      color: var(--accent);
-      border: 1px solid #ffd5c2;
-      border-radius: 999px;
-      padding: 4px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 14px;
+      display: inline-block; background: #fff1eb; color: var(--accent); border: 1px solid #ffd5c2;
+      border-radius: 999px; padding: 4px 14px; font-size: 13px; font-weight: 700; margin-bottom: 14px;
     }
     h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 10px; }
-    .sub { color: var(--muted); max-width: 760px; margin-bottom: 28px; }
+    .sub { color: var(--muted); max-width: 820px; margin-bottom: 28px; }
+    .sec { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #334155; margin: 28px 0 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px;
+      display: flex; flex-direction: column; justify-content: space-between;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(17, 24, 39, 0.08); }
     .badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #374151;
-      background: #f3f4f6;
-      padding: 3px 9px;
-      border-radius: 6px;
-      margin-bottom: 10px;
-      width: fit-content;
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      color: #374151; background: #f3f4f6; padding: 3px 9px; border-radius: 6px; margin-bottom: 10px; width: fit-content;
     }
     .badge.hot { background: #111827; color: #ffffff; }
+    .badge.new { background: #ccfbf1; color: var(--teal); }
     .card h2 { font-size: 18px; margin-bottom: 8px; }
     .card p { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
     .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      text-decoration: none;
-      background: var(--ink);
-      color: #ffffff;
-      font-weight: 600;
-      font-size: 14px;
-      padding: 10px 16px;
-      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+      background: var(--ink); color: #ffffff; font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 10px;
     }
     .btn.accent { background: var(--accent); }
-    footer { margin-top: 36px; font-size: 13px; color: var(--muted); text-align: center; }
+    .btn.teal { background: var(--teal); }
+    footer { margin-top: 40px; font-size: 13px; color: var(--muted); text-align: center; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="tag">#嘉立创EDA AI生态热身赛</span>
-    <h1>LCEDA AI PCB Studio · 交互式审板展厅</h1>
+    <span class="tag">#嘉立创EDA AI生态热身赛 · v2.0 通用审板引擎</span>
+    <h1>LCEDA AI PCB Studio · 交互式 3D PBR 审板与 iBOM 展厅</h1>
     <p class="sub">
-      由真实 1016-DPI RS-274X Gerber 贴图、原生 .eprj3 工程与官方严格 DRC 0 报错验证驱动的交互式 3D 展厅与 Phase 0 预审面板。
+      由 <code>tools/build_3d_studio.py</code> 与 <code>tools/physics_audit.py</code> 直接解析任意原生 <code>.epcb2</code> 与 RS-274X Gerber ZIP 自动生成：支持多层滑块爆炸（含 4 层/6 层真实内电铜皮）、四色阻焊切换、交互式 iBOM 焊接打卡与 3D 物理报错飞镜定位。
     </p>
+
+    <div class="sec">一、通用任意板卡 3D PBR + iBOM + 物理审计审板台（由 CLI 一键自动生成）</div>
     <div class="grid">
       <div class="card">
         <div>
-          <span class="badge hot">主推 · Studio V3 工业白棚</span>
-          <h2>60×35mm 矩阵板 9 幕交互 3D 展厅</h2>
-          <p>Apple / TE 工业白棚风格：含 SW1 开机、原理图联审、橙色滑窗 DRC 6→0 自愈、X 光铜箔剥层、五层解构、RV1 示波器与四色阻焊切换。</p>
+          <span class="badge new">4 层板 · 真实 In1/In2 内电层爆炸</span>
+          <h2>FK723 STM32H723 + 4D 雷达底板（96×78mm）</h2>
+          <p>自动解析四层 Gerber 与 .epcb2：含真实 G1/G2 实心电源地平面爆炸、IPC-2152 载流表（5V 2.79A / 3V3 1.99A）与 CAN_H/CAN_L 差分偏差 3D 飞镜定位。</p>
         </div>
-        <a class="btn accent" href="./matrix_studio_v3.html">打开 Studio V3 3D 展厅 →</a>
+        <a class="btn teal" href="./review_fk723_4layer.html">打开 4 层 3D 审板台 →</a>
       </div>
       <div class="card">
         <div>
-          <span class="badge">Cinema V2 · 暗黑黑金</span>
-          <h2>60×35mm 矩阵板 10 幕黑金影院版</h2>
+          <span class="badge new">2 层板 · 57 器件交互 iBOM</span>
+          <h2>BREATH-555 Matrix V2（60×35mm）</h2>
+          <p>真实 Gerber PBR 铜皮/沉金/丝印 + 57 器件焊接勾选定位 + 实时物理审计（盘中孔 0 / 阻容穿线 0 / 2 处 GND 锐角 3D 标定）。</p>
+        </div>
+        <a class="btn teal" href="./review_matrix_v2.html">打开 Matrix V2 审板台 →</a>
+      </div>
+      <div class="card">
+        <div>
+          <span class="badge new">2 层板 · 127 过孔全息柱</span>
+          <h2>BREATH-555 Ring V1（52×45mm）</h2>
+          <p>自动重建 57 器件 + 127 金属过孔柱 + 正反面阻焊与丝印审板台，支持四色换肤与顶底翻转核验。</p>
+        </div>
+        <a class="btn teal" href="./review_ring_v1.html">打开 Ring V1 审板台 →</a>
+      </div>
+    </div>
+
+    <div class="sec">二、工业白棚发布会片展厅 &amp; Phase 0 交互预审 / 官方原理图联审</div>
+    <div class="grid">
+      <div class="card">
+        <div>
+          <span class="badge hot">Studio V3 · 工业白棚 9 幕</span>
+          <h2>60×35mm 矩阵板白棚发布会交互展厅</h2>
+          <p>Apple / TE 工业白棚风格：含 SW1 开机、原理图联审、橙色滑窗 DRC 6→0 自愈、X 光铜箔剥层、五层解构与 RV1 示波器。</p>
+        </div>
+        <a class="btn accent" href="./matrix_studio_v3.html">打开 Studio V3 展厅 →</a>
+      </div>
+      <div class="card">
+        <div>
+          <span class="badge">Cinema V2 · 暗黑黑金 10 幕</span>
+          <h2>60×35mm 矩阵板黑金影院版展厅</h2>
           <p>HDR 暗黑摄影棚 + 24K 缎面沉金质感 + 6 层大间距 PBR 爆炸透视 + 180° 空中翻背复核。</p>
         </div>
         <a class="btn" href="./matrix_cinema_v2.html">打开 Cinema V2 展厅 →</a>
       </div>
       <div class="card">
         <div>
-          <span class="badge">Case 1 · 官方原理图联审</span>
-          <h2>BREATH-555 Matrix V2 只读审查报告</h2>
+          <span class="badge">官方只读原理图审查</span>
+          <h2>BREATH-555 Matrix V2 原理图审查报告</h2>
           <p>嘉立创官方 easyeda-schematic-review 离线交互报告：实测 0 P0 / 0 P1 阻断项，附完整页图定位标注。</p>
         </div>
         <a class="btn" href="../cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Schematic_Review.html">查看官方审查 HTML →</a>
       </div>
       <div class="card">
         <div>
-          <span class="badge">Case 1 · Phase 0 预审</span>
-          <h2>BREATH-555 Matrix Phase 0 HTML 预审</h2>
-          <p>进入 EDA 前交互确认矩阵灯阵布局、元器件分布、阻容排布与供电链路。</p>
+          <span class="badge">Phase 0 · 4 层板预审样板</span>
+          <h2>STM32H723 + 4D 雷达扩展板 V2 预审页</h2>
+          <p>进入 EDA 前完成 120/120 引脚数值核对、板框净空投影与接口方向确认的交互式单文件 HTML 预审页。</p>
+        </div>
+        <a class="btn" href="../cases/03_fk723_radar_4layer/docs/V2_preview.html">打开 FK723 Phase 0 →</a>
+      </div>
+      <div class="card">
+        <div>
+          <span class="badge">Phase 0 · 矩阵板预审</span>
+          <h2>BREATH-555 Matrix Phase 0 预审页</h2>
+          <p>交互预览矩阵灯阵布局、元器件分布、阻容排布与供电链路。</p>
         </div>
         <a class="btn" href="../cases/01_breath555_matrix_v2/docs/BREATH_555_Grid_Preview.html">打开 Matrix Phase 0 →</a>
       </div>
       <div class="card">
         <div>
-          <span class="badge">Case 2 · Phase 0 预审</span>
-          <h2>BREATH-555 Ring V1 Phase 0 HTML 预审</h2>
+          <span class="badge">Phase 0 · 环形板预审</span>
+          <h2>BREATH-555 Ring V1 Phase 0 预审页</h2>
           <p>52×45mm 双层环形呼吸灯板 Phase 0 交互式模块与布局规划预览。</p>
         </div>
         <a class="btn" href="../cases/02_breath555_ring_v1/docs/BREATH_555_Fresh_Preview.html">打开 Ring V1 Phase 0 →</a>
       </div>
-      <div class="card">
-        <div>
-          <span class="badge">Case 3 · 4 层高速扩展底板</span>
-          <h2>STM32H723 + 4D 雷达扩展板 V2 预审</h2>
-          <p>96×78mm 四层板（In1 完整 GND / In2 3V3）120/120 引脚数值核对与接口净空交互式预审页。</p>
-        </div>
-        <a class="btn" href="../cases/03_fk723_radar_4layer/docs/V2_preview.html">打开 FK723 4 层预审 →</a>
-      </div>
     </div>
-    <footer>LCEDA AI PCB Studio · MIT License · 本地命令：<code>python tools/studio_server.py</code></footer>
+    <footer>LCEDA AI PCB Studio · MIT License · 本地启动命令：<code>python tools/studio_server.py</code></footer>
   </div>
 </body>
 </html>

@@ -1,0 +1,71 @@
+{
+  "verdict": "PASS",
+  "summary": {
+    "layer_count": 2,
+    "board_size_mm": [
+      60.0,
+      32.0
+    ],
+    "components": 57,
+    "traces": 582,
+    "vias": 71,
+    "p0_blocking": 0,
+    "p1_warnings": 2,
+    "non45_count": 0,
+    "outward_acute_count": 2,
+    "via_in_pad_count": 0,
+    "via_in_pad_exempt_6l": false,
+    "passthrough_count": 0,
+    "inner_plane_signal_count": 0
+  },
+  "power_rails_ipc2152": {
+    "3V3": {
+      "min_width_mm": 0.457,
+      "max_width_mm": 0.457,
+      "ipc2152_max_amp_dt20c": 1.84,
+      "via_count": 0,
+      "total_len_mm": 26.48,
+      "required_amp": null,
+      "status": "PASS"
+    },
+    "VBAT": {
+      "min_width_mm": 0.508,
+      "max_width_mm": 0.61,
+      "ipc2152_max_amp_dt20c": 1.99,
+      "via_count": 3,
+      "total_len_mm": 30.19,
+      "required_amp": null,
+      "status": "PASS"
+    },
+    "VBUS": {
+      "min_width_mm": 0.508,
+      "max_width_mm": 0.61,
+      "ipc2152_max_amp_dt20c": 1.99,
+      "via_count": 2,
+      "total_len_mm": 48.52,
+      "required_amp": null,
+      "status": "PASS"
+    }
+  },
+  "differential_pairs": [],
+  "findings": [
+    {
+      "severity": "P1",
+      "code": "OUTWARD_ACUTE_ANGLE",
+      "net": "GND",
+      "layer": 1,
+      "x": 18.89,
+      "y": 3.1,
+      "message": "Acute outward-ray angle (45.0°) acid-trap risk on GND (L1)"
+    },
+    {
+      "severity": "P1",
+      "code": "OUTWARD_ACUTE_ANGLE",
+      "net": "GND",
+      "layer": 1,
+      "x": 10.73,
+      "y": 19.1,
+      "message": "Acute outward-ray angle (45.0°) acid-trap risk on GND (L1)"
+    }
+  ]
+}
