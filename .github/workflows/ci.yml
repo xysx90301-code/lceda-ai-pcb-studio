@@ -1,0 +1,39 @@
+name: CI — Hardware Verification & Repo Hygiene
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [ "3.11", "3.12" ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Scan repository for secrets and hardcoded local paths
+        run: python tools/check_no_secrets.py
+
+      - name: Run all 5 automated hardware & fault-injection test cases
+        run: python tools/verify_cases.py --case all
+
+      - name: Run CLI auditor JSON smoke test on all 3 real boards
+        run: |
+          python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
+          python tools/eprj3_audit.py --case cases/02_breath555_ring_v1 --strict
+          python tools/eprj3_audit.py --case cases/03_fk723_radar_4layer --strict

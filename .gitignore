@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Front-end build caches
+node_modules/
+package-lock.json
+
+# Secrets & local configs
+.env
+.env.*
+*.key
+*.pem
+models.json
+secrets.json
+
+# Temporary renders, scratch outputs & large video binaries (stored on media branch / Releases)
+tmp/
+.tmp/
+scratch/
+out_render/
+*.mp4
+*.mov
+*.wav
+*.avi
+*.mkv
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
