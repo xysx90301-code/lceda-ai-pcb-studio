@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BREATH-555 MATRIX · 工业白棚发布会级 3D 硬件片 (Studio V3)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #eceef2;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #11151c; user-select: none;
+  }
+  #stage-outer { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #14171d; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #eceef2; transform-origin: center center; }
+  #gl-wrap { position: absolute; inset: 0; z-index: 1; }
+  #gl-wrap canvas { width: 100% !important; height: 100% !important; display: block; }
+  #hud-canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; z-index: 10; display: block; pointer-events: none; }
+
+  #preloader {
+    position: absolute; inset: 0; z-index: 200; background: #f2f4f7;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    transition: opacity 0.35s ease;
+  }
+  #preloader.done { opacity: 0; pointer-events: none; }
+  .pl-title { font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: #1a2230; }
+  .pl-bar { width: 320px; height: 3px; border-radius: 99px; background: rgba(17,21,28,0.12); overflow: hidden; }
+  .pl-fill { width: 12%; height: 100%; background: #ff4f00; transition: width 0.2s ease; }
+
+  /* Minimalist Swiss Editorial Brand Finale Pill (Frosted Gallery Glass!) */
+  #studio-brand {
+    position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%) translateY(16px);
+    z-index: 44; pointer-events: none; opacity: 0;
+    display: inline-flex; align-items: center; gap: 22px;
+    padding: 13px 28px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(17, 21, 28, 0.12);
+    box-shadow: 0 20px 56px rgba(17, 24, 39, 0.12), inset 0 1px 0 rgba(255,255,255,0.95);
+    backdrop-filter: blur(16px); white-space: nowrap;
+  }
+  .sb-item { display: inline-flex; align-items: center; gap: 12px; }
+  .sb-gem {
+    width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    background: #11151c; box-shadow: 0 6px 16px rgba(17,21,28,0.18);
+  }
+  .sb-jlc { width: 42px; height: 42px; border-radius: 12px; display: block; box-shadow: 0 6px 16px rgba(27,110,243,0.22); }
+  .sb-txt b { display: block; font-size: 17.5px; font-weight: 800; color: #11151c; letter-spacing: 0.01em; line-height: 1.15; }
+  .sb-txt small { display: block; font-size: 11.5px; font-weight: 600; color: #64748b; letter-spacing: 0.04em; margin-top: 2px; }
+  .sb-x { font-size: 20px; font-weight: 300; color: #94a3b8; }
+  .sb-sep { width: 1px; height: 30px; background: rgba(17,21,28,0.12); }
+  .sb-tag b { display: block; font-size: 15px; font-weight: 800; color: #ff4f00; letter-spacing: 0.03em; }
+  .sb-tag small { display: block; font-size: 11.5px; font-weight: 600; color: #475569; letter-spacing: 0.03em; margin-top: 2px; }
+
+  #player-bar {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 999;
+    display: flex; align-items: center; gap: 5px; padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(17,21,28,0.14);
+    border-radius: 999px; backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgba(0,0,0,0.18);
+  }
+  #player-bar.hidden { display: none !important; }
+  .pbtn {
+    background: rgba(17,21,28,0.06); color: #1e293b; border: 1px solid rgba(17,21,28,0.10);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .pbtn:hover { background: #11151c; color: #ffffff; }
+  #scrub { width: 150px; accent-color: #ff4f00; cursor: pointer; }
+  #time-lbl { font-family: Consolas, monospace; font-size: 11px; color: #475569; min-width: 82px; text-align: center; font-weight: 700; }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage-outer">
+<div id="stage">
+  <div id="gl-wrap"></div>
+  <canvas id="hud-canvas" width="1920" height="1080"></canvas>
+
+  <div id="preloader">
+    <div class="pl-title" id="pl-txt">LOADING BREATH-555 MATRIX STUDIO V3 (WHITE CYCLORAMA PBR)...</div>
+    <div class="pl-bar"><div class="pl-fill" id="pl-fill"></div></div>
+  </div>
+
+  <div id="studio-brand">
+    <div class="sb-item">
+      <div class="sb-gem">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+          <defs><linearGradient id="sgG" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA"/><stop offset="50%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#FB7185"/></linearGradient></defs>
+          <path d="M14 1.5C14.7 8.4 19.6 13.3 26.5 14C19.6 14.7 14.7 19.6 14 26.5C13.3 19.6 8.4 14.7 1.5 14C8.4 13.3 13.3 8.4 14 1.5Z" fill="url(#sgG)"/>
+        </svg>
+      </div>
+      <div class="sb-txt"><b>Gemini</b><small>Antigravity AI</small></div>
+    </div>
+    <span class="sb-x">×</span>
+    <div class="sb-item">
+      <img class="sb-jlc" src="./video_assets/lceda_pro_icon.png" alt="嘉立创EDA专业版" />
+      <div class="sb-txt"><b>嘉立创EDA</b><small>专业版 · lceda-pro CLI</small></div>
+    </div>
+    <div class="sb-sep"></div>
+    <div class="sb-tag"><b>#嘉立创EDA AI生态热身赛</b><small>60×35mm 实板 · 0 DRC · 开源可复现</small></div>
+  </div>
+</div>
+</div>
+
+<div id="player-bar">
+  <button class="pbtn" id="btn-play">⏸</button>
+  <button class="pbtn" id="btn-restart">↺</button>
+  <input type="range" id="scrub" min="0" max="76.8" step="0.05" value="0" />
+  <span id="time-lbl">00:00 / 01:16</span>
+  <button class="pbtn" data-jump="2.8">01 白棚开机</button>
+  <button class="pbtn" data-jump="10.4">02 Bento规格</button>
+  <button class="pbtn" data-jump="18.2">03 原理图联审</button>
+  <button class="pbtn" data-jump="25.5">04A 白桌摆件</button>
+  <button class="pbtn" data-jump="31.0">04B 实时布线</button>
+  <button class="pbtn" data-jump="37.8">05 自愈滑窗</button>
+  <button class="pbtn" data-jump="43.8">06A X光剥层</button>
+  <button class="pbtn" data-jump="47.8">06B 白棚分层</button>
+  <button class="pbtn" data-jump="55.8">07B 旋钮调频</button>
+  <button class="pbtn" data-jump="63.2">08 四色快切</button>
+  <button class="pbtn" data-jump="73.5">09 终幕</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const DURATION = 76.80; // Exact 40 bars @ 125 BPM (1.92s/bar, 0.48s/beat)
+const qs = new URLSearchParams(location.search);
+const isCapture = qs.get('capture') === '1';
+const startT = qs.has('t') ? parseFloat(qs.get('t')) : 0.0;
+if (isCapture) document.getElementById('player-bar').classList.add('hidden');
+
+function fitStage() {
+  const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  document.getElementById('stage').style.transform = `scale(${s})`;
+}
+window.addEventListener('resize', fitStage);
+fitStage();
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp  = (a, b, u) => a + (b - a) * u;
+const easeInOut = u => { u = clamp(u); return u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u+2, 3)/2; };
+const easeOut3  = u => 1 - Math.pow(1 - clamp(u), 3);
+const easeOut4  = u => 1 - Math.pow(1 - clamp(u), 4);
+const easeOutBack = u => { u = clamp(u); const c1 = 1.65, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); };
+
+const plTxt = document.getElementById('pl-txt'), plFill = document.getElementById('pl-fill');
+const setLoad = (pct, msg) => { plFill.style.width = `${pct}%`; if (msg) plTxt.textContent = msg; };
+
+// ======================== 1. APPLE / TEENAGE ENGINEERING WHITE CYCLORAMA STUDIO ========================
+const glWrap = document.getElementById('gl-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(1920, 1080, false);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+glWrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const bgColor = new THREE.Color(0xedf0f4);
+scene.background = bgColor;
+
+// Clean Architectural Light-Box Studio Environment (Soft Overhead Softbox + Cool Side Fill + Warm Gold Edge Catcher!)
+function buildWhiteStudioEnv() {
+  const es = new THREE.Scene(); es.background = new THREE.Color(0xd8dde5);
+  const addSoftbox = (w, h, col, pos) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide }));
+    m.position.set(...pos); m.lookAt(0, 0, 0); es.add(m);
+  };
+  // Giant overhead photography softbox
+  addSoftbox(95, 70, new THREE.Color(3.6, 3.6, 3.55), [0, 52, 8]);
+  // Crisp warm-gold side catch-light for 24K ENIG bevel rim & brass knob
+  addSoftbox(46, 22, new THREE.Color(3.8, 3.2, 2.2), [54, 18, 28]);
+  // Cool architectural side strip for brushed stainless USB-C & IC bevels
+  addSoftbox(52, 24, new THREE.Color(2.4, 2.8, 3.4), [-56, 24, -20]);
+  // Dark studio negative-fill flags (essential in product photography so metals have rich black-to-white reflections!)
+  addSoftbox(44, 24, new THREE.Color(0.08, 0.10, 0.14), [-18, 12, 54]);
+  addSoftbox(48, 22, new THREE.Color(0.10, 0.12, 0.16), [28, 14, -52]);
+  const pm = new THREE.PMREMGenerator(renderer); const tex = pm.fromScene(es, 0.025).texture; pm.dispose();
+  return tex;
+}
+scene.environment = buildWhiteStudioEnv();
+scene.environmentIntensity = 0.96;
+
+const camera = new THREE.PerspectiveCamera(24, 1920 / 1080, 0.5, 500);
+
+// Studio 3-Point Architectural Lighting + Crisp Contact Shadows on White Table!
+const keyLight = new THREE.DirectionalLight(0xfffcf6, 2.15);
+keyLight.position.set(24, 62, 34); keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048);
+const sd = 48;
+keyLight.shadow.camera.left = -sd; keyLight.shadow.camera.right = sd; keyLight.shadow.camera.top = sd; keyLight.shadow.camera.bottom = -sd;
+keyLight.shadow.bias = -0.0003; keyLight.shadow.radius = 3.5;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0xe4eeff, 0.95); fillLight.position.set(-48, 36, -24); scene.add(fillLight);
+const rimLight  = new THREE.DirectionalLight(0xffe1a8, 1.20); rimLight.position.set(48, 16, -26); scene.add(rimLight);
+const underLight = new THREE.DirectionalLight(0xf0f4fa, 0.85); underLight.position.set(0, -45, 20); scene.add(underLight);
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc8cfd8, 0.92); scene.add(hemiLight);
+
+// Seamless Matte Studio Cyclorama Floor (catches crisp realistic hardware shadow!)
+const studioShadowMat = new THREE.ShadowMaterial({ opacity: 0.24 });
+const studioFloor = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), studioShadowMat);
+studioFloor.rotation.x = -Math.PI / 2; studioFloor.position.y = -2.2; studioFloor.receiveShadow = true; scene.add(studioFloor);
+
+// Subtle architectural studio hairline cross-grid on floor (barely-there Dieter Rams studio reference)
+const floorGridPts = [];
+for (let x = -90; x <= 90; x += 15) floorGridPts.push(new THREE.Vector3(x, -2.18, -90), new THREE.Vector3(x, -2.18, 90));
+for (let z = -90; z <= 90; z += 15) floorGridPts.push(new THREE.Vector3(-90, -2.18, z), new THREE.Vector3(90, -2.18, z));
+const floorGridMat = new THREE.LineBasicMaterial({ color: 0xbac2ce, transparent: true, opacity: 0.22 });
+const floorGrid = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(floorGridPts), floorGridMat);
+scene.add(floorGrid);
+
+// ======================== 2. CALIBRATED STUDIO PBR MATERIALS ========================
+const MASK_PALETTES = {
+  black: { base: [15, 17, 21],  copper: [28, 32, 38],  silk: [236, 240, 246], roughBase: 0.56, roughCopper: 0.24 },
+  green: { base: [12, 74, 42],  copper: [24, 118, 64], silk: [240, 243, 246], roughBase: 0.42, roughCopper: 0.22 },
+  red:   { base: [132, 18, 24], copper: [176, 30, 36], silk: [242, 244, 247], roughBase: 0.42, roughCopper: 0.22 },
+  blue:  { base: [14, 56, 126], copper: [28, 92, 178], silk: [240, 244, 248], roughBase: 0.42, roughCopper: 0.22 },
+};
+const MAT_SILVER = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18, envMapIntensity: 1.25 });
+const MAT_STEEL  = new THREE.MeshStandardMaterial({ color: 0xbac4d0, metalness: 0.90, roughness: 0.24, envMapIntensity: 1.20 });
+const MAT_IRON   = new THREE.MeshStandardMaterial({ color: 0x7d8794, metalness: 0.85, roughness: 0.34, envMapIntensity: 1.10 });
+const MAT_GOLD   = new THREE.MeshStandardMaterial({ color: 0xf4c44e, metalness: 0.92, roughness: 0.20, envMapIntensity: 1.35 });
+const MAT_BRASS  = new THREE.MeshStandardMaterial({ color: 0xeab63e, metalness: 0.90, roughness: 0.22, envMapIntensity: 1.30 });
+const MAT_GOLD_EDGE  = new THREE.MeshStandardMaterial({ color: 0xf0be46, emissive: 0x4a2e04, emissiveIntensity: 0.18, metalness: 0.86, roughness: 0.26, envMapIntensity: 1.35 });
+const MAT_GOLD_BEVEL = new THREE.MeshStandardMaterial({ color: 0xf7ca56, emissive: 0x382202, emissiveIntensity: 0.14, metalness: 0.88, roughness: 0.22, envMapIntensity: 1.42 });
+const MAT_EPOXY  = new THREE.MeshStandardMaterial({ color: 0x20252e, metalness: 0.12, roughness: 0.34, envMapIntensity: 0.90 });
+const MAT_DARK   = new THREE.MeshStandardMaterial({ color: 0x101319, metalness: 0.10, roughness: 0.44, envMapIntensity: 0.70 });
+const MAT_CERAM  = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, metalness: 0.0,  roughness: 0.44, envMapIntensity: 0.45 });
+const MAT_RTOP   = new THREE.MeshStandardMaterial({ color: 0x1d293a, metalness: 0.16, roughness: 0.26, envMapIntensity: 0.85 });
+const MAT_CAP    = new THREE.MeshStandardMaterial({ color: 0xc2905e, metalness: 0.12, roughness: 0.34, envMapIntensity: 0.80 });
+const MAT_JST    = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, metalness: 0.02, roughness: 0.46, envMapIntensity: 0.38 });
+const MAT_TRIM   = new THREE.MeshStandardMaterial({ color: 0x1674dc, metalness: 0.08, roughness: 0.28, envMapIntensity: 0.90 });
+const MAT_FUSE   = new THREE.MeshStandardMaterial({ color: 0x6f8b42, metalness: 0.10, roughness: 0.34, envMapIntensity: 0.75 });
+
+function makeGlowTex(isStreak) {
+  const c = document.createElement('canvas'); c.width = isStreak ? 256 : 128; c.height = isStreak ? 64 : 128;
+  const ctx = c.getContext('2d');
+  if (!isStreak) {
+    const g = ctx.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(255,255,255,0.98)'); g.addColorStop(0.28,'rgba(255,255,255,0.62)'); g.addColorStop(0.62,'rgba(255,255,255,0.18)'); g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,128,128);
+  } else {
+    const gx = ctx.createLinearGradient(0,32,256,32);
+    gx.addColorStop(0,'rgba(255,255,255,0)'); gx.addColorStop(0.32,'rgba(255,255,255,0.34)'); gx.addColorStop(0.5,'rgba(255,255,255,0.98)'); gx.addColorStop(0.68,'rgba(255,255,255,0.34)'); gx.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = gx; ctx.fillRect(0,0,256,64);
+    ctx.globalCompositeOperation = 'destination-in';
+    const gy = ctx.createLinearGradient(0,0,0,64);
+    gy.addColorStop(0,'rgba(255,255,255,0)'); gy.addColorStop(0.5,'rgba(255,255,255,1)'); gy.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle = gy; ctx.fillRect(0,0,256,64);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const texLedAura = makeGlowTex(false), texLedStreak = makeGlowTex(true);
+
+const _geoCache = new Map();
+function cachedGeo(id, fn) { if (!_geoCache.has(id)) _geoCache.set(id, fn()); return _geoCache.get(id); }
+function addBevel(par, mat, x, y, z, w, d, h, b = 0.04) {
+  const g = cachedGeo(`b_${w}_${d}_${h}_${b}`, () => b > 0 ? new RoundedBoxGeometry(w, d, h, 2, b) : new THREE.BoxGeometry(w, d, h));
+  const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m;
+}
+function addCyl(par, mat, x, y, z, r, h, seg = 32) {
+  const g = cachedGeo(`c_${r}_${h}_${seg}`, () => { const cg = new THREE.CylinderGeometry(r, r, h, seg); cg.rotateX(Math.PI / 2); return cg; });
+  const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; par.add(m); return m;
+}
+function addStamp(par, txt, x, y, z, w, h, rotDeg = 0, col = '#eef3f9') {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
+  const g = cv.getContext('2d'); g.fillStyle = col; g.font = 'bold 94px Consolas, monospace';
+  g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(txt, 256, 68, 490);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(cachedGeo(`p_${w}_${h}`, () => new THREE.PlaneGeometry(w, h)),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.90 }));
+  m.position.set(x, y, z); m.rotation.z = THREE.MathUtils.degToRad(rotDeg); par.add(m); return m;
+}
+function makeRoundedShape(w, h, r) {
+  const s = new THREE.Shape();
+  s.moveTo(r, 0); s.lineTo(w - r, 0); s.absarc(w - r, r, r, -Math.PI/2, 0);
+  s.lineTo(w, h - r); s.absarc(w - r, h - r, r, 0, Math.PI/2);
+  s.lineTo(r, h); s.absarc(r, h - r, r, Math.PI/2, Math.PI);
+  s.lineTo(0, r); s.absarc(r, r, r, Math.PI, Math.PI*1.5);
+  return s;
+}
+
+// Detailed Beveled 3D Component Builders (with animated SW1 slider & RV1 brass knob!)
+let rv1Knob = null, sw1Slider = null;
+function buildUSB_C(c) {
+  const g = new THREE.Group();
+  const s = makeRoundedShape(8.9, 3.20, 1.43), p = makeRoundedShape(8.48, 2.78, 1.24);
+  const hole = new THREE.Path(); hole.setFromPoints(p.getPoints(20).map(v => v.addScalar(0.21))); s.holes.push(hole);
+  const tube = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 6.45, curveSegments: 22, bevelEnabled: true, bevelSegments: 3, bevelThickness: 0.025, bevelSize: 0.025 }), MAT_SILVER);
+  tube.position.set(-4.45, 2.78, 0.10); tube.rotation.x = Math.PI / 2; tube.castShadow = true; tube.receiveShadow = true; g.add(tube);
+  addBevel(g, MAT_DARK, 0, 1.88, 1.70, 8.25, 1.84, 2.70, 0.45);
+  addBevel(g, MAT_EPOXY, 0, -0.56, 1.65, 6.70, 3.98, 0.68, 0.16);
+  for (let j = 0; j < 12; j++) for (const side of [-1, 1]) addBevel(g, MAT_GOLD, (j - 5.5) * 0.48, -1.35, 1.65 + side * 0.34, 0.24, 1.86, 0.055, 0.015);
+  for (const x of [-2.65, 2.65]) {
+    addBevel(g, MAT_IRON, x, -0.55, 3.31, 1.30, 1.48, 0.03, 0.01);
+    addBevel(g, MAT_DARK, x, -0.61, 3.33, 1.18, 1.25, 0.03, 0.01);
+    addBevel(g, MAT_SILVER, x, -0.82, 3.35, 1.03, 0.94, 0.068, 0.02);
+  }
+  for (const lp of (c.localPads || [])) {
+    if (lp.hole > 0) addBevel(g, MAT_STEEL, lp.lx, lp.ly, 0.40, 0.46, 1.08, 1.42, 0.04);
+    else addBevel(g, MAT_SILVER, lp.lx, lp.ly, 0.16, 0.17, 1.25, 0.18, 0.025);
+  }
+  return g;
+}
+function buildPH20_Matrix() {
+  const g = new THREE.Group();
+  addBevel(g, MAT_JST, 0, 2.05, 2.39, 7.85, 1.50, 4.55, 0.18);
+  for (const d of [-1, 1]) {
+    addBevel(g, MAT_JST, 3.60*d, -0.27, 2.34, 0.65, 5.44, 4.51, 0.11);
+    addBevel(g, MAT_JST, 2.64*d, -0.28, 3.98, 1.38, 5.31, 1.28, 0.09);
+    addBevel(g, MAT_JST, 1.15*d, 1.00, 4.26, 2.40, 2.43, 0.66, 0.055);
+    addBevel(g, MAT_SILVER, 3.86*d, -1.58, 0.71, 0.43, 2.44, 1.38, 0.06);
+    addBevel(g, MAT_SILVER, 3.49*d, -2.02, 0.24, 1.30, 1.54, 0.30, 0.04);
+    addBevel(g, MAT_GOLD, d, -0.21, 2.09, 0.56, 4.15, 0.56, 0.07);
+    addBevel(g, MAT_SILVER, d, 3.16, 0.24, 0.64, 2.30, 0.38, 0.06);
+  }
+  addBevel(g, MAT_JST, 0, -0.28, 0.45, 7.86, 5.51, 0.74, 0.075);
+  addBevel(g, MAT_JST, 0, -1.57, 4.16, 4.86, 0.83, 0.86, 0.10);
+  addStamp(g, '+', -1.0, 1.73, 4.70, 1.0, 0.86, 90, '#e83d26');
+  addStamp(g, '-',  1.0, 1.73, 4.70, 1.0, 0.86, 90, '#182b3e');
+  return g;
+}
+function buildSW1_Matrix(c) {
+  const g = new THREE.Group();
+  addBevel(g, MAT_DARK, 0, 0, 0.77, 6.74, 2.67, 1.36, 0.14);
+  addBevel(g, MAT_STEEL, 0, 0.04, 1.52, 6.77, 2.72, 0.34, 0.08);
+  addBevel(g, MAT_DARK, 0, -0.38, 1.70, 4.28, 1.87, 0.04, 0.02);
+  for (const x of [-2.73, 2.73]) {
+    addCyl(g, MAT_SILVER, x, 0.04, 1.71, 0.31, 0.15, 24);
+    addBevel(g, MAT_IRON, x * 1.193, 0, 0.83, 0.23, 2.76, 1.49, 0.03);
+  }
+  for (const lp of (c.localPads || [])) addBevel(g, MAT_SILVER, lp.lx, lp.ly, 0.22, 0.50, 1.26, 0.28, 0.03);
+  sw1Slider = new THREE.Group(); sw1Slider.position.set(-1.05, 0, 0); g.add(sw1Slider);
+  addBevel(sw1Slider, MAT_EPOXY, 0, -1.42, 1.31, 2.03, 3.06, 1.55, 0.10);
+  for (let n = -2; n <= 2; n++) addBevel(sw1Slider, MAT_RTOP, n * 0.36, -1.64, 2.09, 0.18, 2.33, 0.16, 0.04);
+  return g;
+}
+function buildTrimmer_Matrix(c) {
+  const g = new THREE.Group();
+  addBevel(g, MAT_TRIM, 0, 0, 1.73, 4.56, 4.65, 3.21, 0.22);
+  addBevel(g, MAT_EPOXY, 0, 0, 0.35, 4.61, 4.60, 0.54, 0.16);
+  for (const lp of (c.localPads || [])) addBevel(g, MAT_SILVER, lp.lx, lp.ly, 0.23, 0.72, 1.85, 0.34, 0.04);
+  addCyl(g, MAT_DARK, 0, 0, 3.30, 1.75, 0.24, 48);
+  addCyl(g, MAT_BRASS, 0, 0, 3.52, 1.52, 0.46, 48);
+  rv1Knob = new THREE.Group(); g.add(rv1Knob);
+  addCyl(rv1Knob, MAT_GOLD, 0, 0, 3.77, 1.41, 0.24, 48);
+  addBevel(rv1Knob, MAT_DARK, 0, 0, 3.895, 2.76, 0.38, 0.035, 0.01);
+  addBevel(rv1Knob, MAT_BRASS, 0, 0.23, 3.898, 2.66, 0.07, 0.04, 0.012);
+  addStamp(g, '104', 0, -1.94, 3.36, 1.45, 0.46, 0, '#eef4fc');
+  return g;
+}
+function buildChip_Matrix(c) {
+  const g = new THREE.Group(), k = c.des, large = (k === 'U1' || k === 'U4'), w = c.w, h = c.h, ht = large ? 1.50 : 1.04;
+  addBevel(g, MAT_EPOXY, 0, 0, ht/2 + 0.16, w, h, ht, large ? 0.15 : 0.09);
+  addBevel(g, MAT_DARK, 0, 0, 0.17 + ht*0.46, w + 0.015, h + 0.015, 0.14, 0.03);
+  const addGullPin = (par, px, py, bodyHalf, wide) => {
+    const sign = Math.sign(py) || 1, Y = Math.abs(py), dy = Math.max(0.2, Y - bodyHalf);
+    addBevel(par, MAT_SILVER, px, sign*(bodyHalf + 0.12), 0.65, wide, 0.40, 0.17, 0.025);
+    addBevel(par, MAT_SILVER, px, sign*(bodyHalf + 0.29), 0.44, wide, 0.16, 0.58, 0.025);
+    addBevel(par, MAT_SILVER, px, sign*(bodyHalf + 0.23 + dy*0.52), 0.18, wide + 0.03, dy + 0.08, 0.16, 0.025);
+  };
+  for (const lp of (c.localPads || [])) {
+    if (lp.no === '9') continue;
+    if (large) addGullPin(g, lp.lx, lp.ly, h / 2, 0.38);
+    else { const z = new THREE.Group(); z.rotation.z = -Math.PI/2; g.add(z); addGullPin(z, -lp.ly, lp.lx, w / 2, 0.36); }
+  }
+  const p1 = (c.localPads || []).find(p => p.no === '1') || { lx: -1, ly: -1 };
+  addCyl(g, MAT_DARK, Math.sign(p1.lx)*(w/2 - 0.38), Math.sign(p1.ly)*(h/2 - 0.38), ht + 0.165, large ? 0.18 : 0.11, 0.015, 24);
+  if (large) {
+    addStamp(g, k === 'U4' ? 'TLC555' : 'TP4056', 0, -0.22, ht + 0.18, 3.65, 0.82, 180, '#eef4fc');
+    addStamp(g, k === 'U4' ? 'CDR 2MHz' : 'ESOP-8', 0, 0.66, ht + 0.18, 2.35, 0.44, 180, '#a8b6c8');
+  } else {
+    const lbl = ({ U2:'01KA', Q1:'8205', Q2:'A1', U3:'6211', Q3:'1G', Q4:'1G' })[k] || k;
+    addStamp(g, lbl, 0, 0, ht + 0.175, 1.65, 0.52, 90, '#c8d2de');
+  }
+  return g;
+}
+function buildPassive_Matrix(c) {
+  const g = new THREE.Group(), k = c.des;
+  const isR = k.startsWith('R'), isF = k === 'F1', isD = k.startsWith('D'), big = ['C1', 'C2', 'C6'].includes(k);
+  const w = isD ? 2.84 : isF ? 3.10 : big ? 2.02 : 1.61, h = isD ? 1.73 : isF ? 1.55 : big ? 1.25 : 0.81, z = isD ? 1.17 : isF ? 0.66 : big ? 1.01 : isR ? 0.43 : 0.73;
+  addBevel(g, isD ? MAT_EPOXY : isR ? MAT_CERAM : isF ? MAT_FUSE : MAT_CAP, 0, 0, 0.11 + z/2, w, h, z, 0.055);
+  for (const s of [-1, 1]) addBevel(g, MAT_SILVER, s*(w/2 - (isD ? -0.17 : 0.15)), 0, isD ? 0.31 : 0.115 + z/2, isD ? 0.54 : big ? 0.425 : 0.35, h + 0.03, isD ? 0.45 : z + 0.06, 0.05);
+  if (isR) {
+    addBevel(g, MAT_RTOP, 0, 0, z + 0.12, 1.10, 0.82, 0.085, 0.025);
+    const code = ['','512','512','332','102','102','101','473','102','332','103','220'][+k.slice(1)] || '470';
+    addStamp(g, code, 0, 0, z + 0.175, 0.90, 0.36, -c.rot, '#d8d4ca');
+  }
+  if (isD) { addBevel(g, MAT_SILVER, -0.94, 0, z + 0.115, 0.26, h - 0.08, 0.03, 0.01); addStamp(g, k === 'D1' ? '5V0' : 'SS34', 0.14, 0, z + 0.135, 1.35, 0.52, -c.rot, '#e2e8f0'); }
+  if (isF) addStamp(g, '1A', 0, 0, z + 0.13, 1.90, 0.76, 0, '#eef4ec');
+  return g;
+}
+function buildLed_Matrix(colorHex, isBreathing) {
+  const g = new THREE.Group();
+  addBevel(g, MAT_CERAM, 0, 0, 0.16, 1.62, 0.84, 0.30, 0.055);
+  for (const d of [-1, 1]) addBevel(g, MAT_SILVER, 0.72*d, 0, 0.17, 0.24, 0.86, 0.34, 0.03);
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xe6dac0, emissive: new THREE.Color(colorHex), emissiveIntensity: 0.02, roughness: 0.20, transparent: true, opacity: 0.88 });
+  addBevel(g, lensMat, 0, 0, 0.44, 1.14, 0.78, 0.42, 0.075);
+  const dieMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.28, 0.06, 0.04) });
+  addBevel(g, dieMat, 0, 0, 0.50, 0.54, 0.44, 0.22, 0.02);
+  let ptLight = null, auraSp = null, auraMat = null, streakSp = null, streakMat = null;
+  if (isBreathing) {
+    auraMat = new THREE.SpriteMaterial({ map: texLedAura, color: colorHex, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    auraSp = new THREE.Sprite(auraMat); auraSp.position.set(0, 0, 0.82); g.add(auraSp);
+    streakMat = new THREE.SpriteMaterial({ map: texLedStreak, color: colorHex, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    streakSp = new THREE.Sprite(streakMat); streakSp.position.set(0, 0, 0.86); g.add(streakSp);
+    ptLight = new THREE.PointLight(colorHex, 0, 18, 1.5); ptLight.position.set(0, 0, 1.8); g.add(ptLight);
+  }
+  g.userData = { isBreathing, lensMat, dieMat, ptLight, auraSp, auraMat, streakSp, streakMat };
+  return g;
+}
+
+function loadImage(url) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; }); }
+function getGrayData(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, c.width, c.height).data;
+  const out = new Uint8Array(c.width * c.height);
+  for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = d[j];
+  return { data: out, w: c.width, h: c.height };
+}
+function buildPBRTextures(copper, mask, silk, drill, key) {
+  const pal = MASK_PALETTES[key] || MASK_PALETTES.black;
+  const w = copper.w, h = copper.h, n = w * h;
+  const cA = document.createElement('canvas'); cA.width = w; cA.height = h;
+  const cM = document.createElement('canvas'); cM.width = w; cM.height = h;
+  const cR = document.createElement('canvas'); cR.width = w; cR.height = h;
+  const cB = document.createElement('canvas'); cB.width = w; cB.height = h;
+  const xA = cA.getContext('2d'), iA = xA.createImageData(w, h);
+  const xM = cM.getContext('2d'), iM = xM.createImageData(w, h);
+  const xR = cR.getContext('2d'), iR = xR.createImageData(w, h);
+  const xB = cB.getContext('2d'), iB = xB.createImageData(w, h);
+  const dA = iA.data, dM = iM.data, dR = iR.data, dB = iB.data;
+  const dc = copper.data, dm = mask.data, ds = silk.data, dd = drill.data;
+  const [br, bg, bb] = pal.base, [cr, cg, cb] = pal.copper, [sr, sg, sb] = pal.silk;
+  const rBase = Math.round(pal.roughBase * 255), rCop = Math.round(pal.roughCopper * 255);
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    if (dd[i] > 120) {
+      dA[p]=8; dA[p+1]=10; dA[p+2]=12; dA[p+3]=255;
+      dM[p]=dM[p+1]=dM[p+2]=30; dM[p+3]=255; dR[p]=dR[p+1]=dR[p+2]=230; dR[p+3]=255; dB[p]=dB[p+1]=dB[p+2]=8; dB[p+3]=255;
+      continue;
+    }
+    const isCop = dc[i] > 90, isOpen = dm[i] > 90, isSilk = ds[i] > 90 && !isOpen;
+    if (isCop && isOpen) {
+      dA[p]=246; dA[p+1]=198; dA[p+2]=74; dA[p+3]=255;
+      dM[p]=dM[p+1]=dM[p+2]=248; dM[p+3]=255; dR[p]=dR[p+1]=dR[p+2]=32; dR[p+3]=255; dB[p]=dB[p+1]=dB[p+2]=226; dB[p+3]=255;
+    } else if (isSilk) {
+      dA[p]=sr; dA[p+1]=sg; dA[p+2]=sb; dA[p+3]=255;
+      dM[p]=dM[p+1]=dM[p+2]=4; dM[p+3]=255; dR[p]=dR[p+1]=dR[p+2]=176; dR[p+3]=255; dB[p]=dB[p+1]=dB[p+2]=242; dB[p+3]=255;
+    } else if (isCop) {
+      dA[p]=cr; dA[p+1]=cg; dA[p+2]=cb; dA[p+3]=255;
+      dM[p]=dM[p+1]=dM[p+2]=20; dM[p+3]=255; dR[p]=dR[p+1]=dR[p+2]=rCop; dR[p+3]=255; dB[p]=dB[p+1]=dB[p+2]=178; dB[p+3]=255;
+    } else {
+      dA[p]=br; dA[p+1]=bg; dA[p+2]=bb; dA[p+3]=255;
+      dM[p]=dM[p+1]=dM[p+2]=8; dM[p+3]=255; dR[p]=dR[p+1]=dR[p+2]=rBase; dR[p+3]=255; dB[p]=dB[p+1]=dB[p+2]=112; dB[p+3]=255;
+    }
+  }
+  xA.putImageData(iA,0,0); xM.putImageData(iM,0,0); xR.putImageData(iR,0,0); xB.putImageData(iB,0,0);
+  const mk = (cv, col) => { const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; if (col) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+  return { map: mk(cA, true), metalnessMap: mk(cM, false), roughnessMap: mk(cR, false), bumpMap: mk(cB, false) };
+}
+
+function buildMetallicCopperFoilMaterial(copImg, drImg, isTop) {
+  const dc = getGrayData(copImg), dd = getGrayData(drImg), w = dc.w, h = dc.h;
+  const cA = document.createElement('canvas'); cA.width = w; cA.height = h;
+  const xA = cA.getContext('2d'), iA = xA.createImageData(w, h), dA = iA.data;
+  for (let i = 0; i < dc.data.length; i++) {
+    const p = i * 4;
+    if (dd.data[i] > 120) { dA[p]=dA[p+1]=dA[p+2]=0; dA[p+3]=0; continue; }
+    if (dc.data[i] > 90) {
+      if (isTop) { dA[p]=218; dA[p+1]=112; dA[p+2]=42;  dA[p+3]=250; }
+      else       { dA[p]=26;  dA[p+1]=152; dA[p+2]=124; dA[p+3]=244; }
+    } else {
+      dA[p]=220; dA[p+1]=226; dA[p+2]=234; dA[p+3]=60;
+    }
+  }
+  xA.putImageData(iA, 0, 0);
+  const tex = new THREE.CanvasTexture(cA); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return new THREE.MeshStandardMaterial({
+    map: tex, transparent: true, opacity: 1.0, side: THREE.DoubleSide,
+    metalness: isTop ? 0.78 : 0.62, roughness: isTop ? 0.28 : 0.34, envMapIntensity: 0.92, depthWrite: false
+  });
+}
+
+// ======================== 3. BOARD SCENE + X-RAY PEEL SHADER + WHITE-STUDIO EXPLOSION ========================
+const boardGroup = new THREE.Group(); boardGroup.rotation.order = 'YXZ'; scene.add(boardGroup);
+const layFlat = new THREE.Group(); layFlat.rotation.x = -Math.PI / 2; boardGroup.add(layFlat);
+const innerRoot = new THREE.Group(); layFlat.add(innerRoot);
+
+let topFaceMesh = null, botFaceMesh = null, coreMeshRef = null, rimTrimGrp = null;
+let xrayPeelMesh = null, xrayPeelMat = null;
+let expTopCopperMesh = null, expBotCopperMesh = null, expViaPillarInst = null, expCornerRails = null;
+let expTierParts = [];
+let cadData = null, schV4 = null, rawTex = null, schWhite1 = null, schWhite2 = null;
+let topBoardMat = null, botBoardMat = null, maskTexCache = {}, curMaskKey = 'black';
+let breathingLEDs = [], chrgLed = null, stdbyLed = null, matrixWashLight = null;
+let pourTopLightCanvas = null, pourBotLightCanvas = null, silkLightCanvas = null;
+
+function applySolderMask(key) {
+  if (!rawTex) return;
+  const k = MASK_PALETTES[key] ? key : 'black';
+  if (curMaskKey === k && maskTexCache[k]) return;
+  curMaskKey = k;
+  let c = maskTexCache[k];
+  if (!c) {
+    c = {
+      tTop: buildPBRTextures(rawTex.tc, rawTex.tm, rawTex.ts, rawTex.dr, k),
+      tBot: buildPBRTextures(rawTex.bc, rawTex.bm, rawTex.bs, rawTex.dr, k),
+    };
+    maskTexCache[k] = c;
+  }
+  ['map','metalnessMap','roughnessMap','bumpMap'].forEach(p => { topBoardMat[p] = c.tTop[p]; botBoardMat[p] = c.tBot[p]; });
+  topBoardMat.needsUpdate = true; botBoardMat.needsUpdate = true;
+}
+
+function setLedPower(v, darkBoost = 1.0) {
+  v = clamp(v, 0, 1); const v2 = v * v;
+  for (const led of breathingLEDs) {
+    const u = led.userData;
+    u.lensMat.emissiveIntensity = 0.02 + v * 3.6 * darkBoost;
+    u.dieMat.color.setRGB(0.28 + 3.8 * v * darkBoost, 0.05 + 0.32 * v2, 0.03 + 0.14 * v2);
+    if (u.ptLight) u.ptLight.intensity = v2 * 2.8 * darkBoost;
+    if (u.auraMat) { u.auraMat.opacity = clamp(v * 0.85 * darkBoost, 0, 0.96); const sc = 0.8 + v * 6.8; u.auraSp.scale.set(sc, sc, 1); }
+    if (u.streakMat) { u.streakMat.opacity = clamp(v2 * 0.56 * darkBoost, 0, 0.85); u.streakSp.scale.set(1.4 + v * 12.2, 0.35 + v * 1.6, 1); }
+  }
+  if (chrgLed) { chrgLed.userData.lensMat.emissiveIntensity = 0.08 + v * 1.8; chrgLed.userData.dieMat.color.setRGB(0.35 + 2.4*v, 0.08 + 0.28*v, 0.06); }
+  if (stdbyLed) { stdbyLed.userData.lensMat.emissiveIntensity = 0.08 + v * 1.5; stdbyLed.userData.dieMat.color.setRGB(0.06, 0.25 + 2.2*v, 0.12 + 0.5*v); }
+  if (matrixWashLight) matrixWashLight.intensity = v2 * 4.2 * darkBoost;
+}
+
+function setBoardExplodeAmount(e) {
+  e = clamp(e, 0, 1);
+  const T = cadData ? cadData.boardT : 1.6;
+  const active = e > 0.005;
+  if (topFaceMesh) topFaceMesh.position.z = e * 11.4;
+  if (expTopCopperMesh) { expTopCopperMesh.visible = active; expTopCopperMesh.position.z = e * 5.2; expTopCopperMesh.material.opacity = clamp(e * 3.2); }
+  if (coreMeshRef) {
+    coreMeshRef.position.z = -e * 1.0;
+    coreMeshRef.material.opacity = lerp(1.0, 0.34, e);
+    coreMeshRef.material.transparent = active;
+  }
+  if (rimTrimGrp) rimTrimGrp.position.z = -e * 1.0;
+  if (expBotCopperMesh) { expBotCopperMesh.visible = active; expBotCopperMesh.position.z = -T - e * 7.6; expBotCopperMesh.material.opacity = clamp(e * 3.2); }
+  if (botFaceMesh) botFaceMesh.position.z = -e * 10.2;
+
+  if (expViaPillarInst) {
+    expViaPillarInst.visible = active;
+    if (active) {
+      const zTop = e * 11.2, zBot = -T - e * 7.6, span = Math.max(1.6, zTop - zBot), midZ = (zTop + zBot) * 0.5;
+      const dm = new THREE.Matrix4(), sc = new THREE.Matrix4();
+      cadData.vias.forEach((v, i) => { dm.makeTranslation(v.x, v.y, midZ); sc.makeScale(1, 1, span); dm.multiply(sc); expViaPillarInst.setMatrixAt(i, dm); });
+      expViaPillarInst.instanceMatrix.needsUpdate = true;
+    }
+  }
+  if (expCornerRails) { expCornerRails.visible = active; expCornerRails.scale.z = Math.max(0.01, e); }
+
+  for (const tp of expTierParts) {
+    const eu = easeInOut(clamp((e - tp.stagger) / Math.max(0.15, 1.0 - tp.stagger)));
+    tp.mesh.position.z = tp.baseZ + eu * tp.liftH;
+    if (tp.guide) {
+      tp.guide.visible = active && eu > 0.04;
+      tp.guideMat.opacity = eu * 0.55;
+      const pos = tp.guide.geometry.attributes.position;
+      pos.setXYZ(0, tp.cx, tp.cy, e * 11.4 + 0.05);
+      pos.setXYZ(1, tp.cx, tp.cy, tp.mesh.position.z);
+      pos.needsUpdate = true;
+    }
+  }
+}
+
+function makeBoardShape(W, H, R, holes) {
+  const s = new THREE.Shape();
+  s.moveTo(R, 0); s.lineTo(W-R, 0); s.quadraticCurveTo(W, 0, W, R);
+  s.lineTo(W, H-R); s.quadraticCurveTo(W, H, W-R, H);
+  s.lineTo(R, H); s.quadraticCurveTo(0, H, 0, H-R);
+  s.lineTo(0, R); s.quadraticCurveTo(0, 0, R, 0);
+  for (const h of holes) { const hp = new THREE.Path(); hp.absarc(h.x, h.y, h.d/2, 0, Math.PI*2, true); s.holes.push(hp); }
+  return s;
+}
+function makeFaceGeo(shape, W, H, zPos, flip) {
+  const g = new THREE.ShapeGeometry(shape, 28);
+  const pos = g.attributes.position, uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) { uv[i*2] = pos.getX(i)/W; uv[i*2+1] = pos.getY(i)/H; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (flip) { const ix = g.index; for (let i = 0; i < ix.count; i += 3) { const b = ix.getX(i+1), c = ix.getX(i+2); ix.setX(i+1, c); ix.setX(i+2, b); } g.computeVertexNormals(); }
+  g.translate(0, 0, zPos); return g;
+}
+function addGoldPerimeterTrim(parent, W, H, T, R) {
+  const grp = new THREE.Group(), outer = makeBoardShape(W, H, R, []), rimPts = outer.getPoints(160);
+  const makeLip = (zPos, rad) => {
+    const curve = new THREE.CatmullRomCurve3(rimPts.map(p => new THREE.Vector3(p.x, p.y, zPos)), true, 'catmullrom', 0.15);
+    const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 180, rad, 10, true), MAT_GOLD_BEVEL); m.receiveShadow = true; grp.add(m);
+  };
+  makeLip(0.01, 0.09); makeLip(-T - 0.01, 0.09);
+  parent.add(grp); return grp;
+}
+
+// ======================== 4. SWISS EDITORIAL 2D GRAPHIC ENGINE (CLEAN WHITE ARCHITECTURAL HUD!) ========================
+const hudCanvas = document.getElementById('hud-canvas'), ctx = hudCanvas.getContext('2d');
+const STEPS = ['01 实板开机', '02 规格与CLI', '03 原理图联审', '04 矩阵布线', '05 自愈 6→0', '06 X光与分层', '07 旋钮实测', '08 四色工艺', '09 开源交付'];
+
+// Minimalist top Swiss Progress Rail (inspired by official video-prompt.md §4.2, ultra-clean Dieter Rams aesthetic!)
+function drawSwissHeader(activeIdx, darkTheme = false, rightTag = 'BREATH-555 MATRIX · 60×35mm · 0 DRC') {
+  const fg = darkTheme ? '#e8eef6' : '#11151c';
+  const dim = darkTheme ? 'rgba(232,238,246,0.34)' : 'rgba(17,21,28,0.34)';
+  const line = darkTheme ? 'rgba(232,238,246,0.12)' : 'rgba(17,21,28,0.10)';
+  ctx.save();
+  ctx.strokeStyle = line; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(56, 54); ctx.lineTo(1864, 54); ctx.stroke();
+
+  // Left Swiss mark + active step rail
+  ctx.fillStyle = '#ff4f00'; ctx.fillRect(56, 25, 10, 10);
+  ctx.fillStyle = fg; ctx.font = '800 14px "Segoe UI", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('AI × LCEDA PRO', 76, 30);
+
+  let sx = 248;
+  STEPS.forEach((st, i) => {
+    const on = i === activeIdx, done = i < activeIdx;
+    ctx.font = `${on ? 800 : 600} 12.5px "Segoe UI", "Microsoft YaHei", sans-serif`;
+    ctx.fillStyle = on ? '#ff4f00' : (done ? fg : dim);
+    ctx.fillText(st, sx, 30);
+    const w = ctx.measureText(st).width;
+    if (on) { ctx.fillStyle = '#ff4f00'; ctx.fillRect(sx, 52, w, 2.5); }
+    sx += w + 24;
+  });
+
+  ctx.textAlign = 'right'; ctx.fillStyle = dim;
+  ctx.font = '600 12.5px "Cascadia Code", Consolas, monospace';
+  ctx.fillText(rightTag, 1864, 30);
+  ctx.restore();
+}
+
+function drawSwissCaption(mainTxt, subTxt, darkTheme = false, align = 'left', xPos = 64, yPos = 994, pillBg = false) {
+  ctx.save();
+  if (pillBg) {
+    ctx.font = '800 30px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+    const w1 = ctx.measureText(mainTxt).width;
+    ctx.font = '600 15.5px "Cascadia Code", Consolas, "Microsoft YaHei", monospace';
+    const w2 = subTxt ? ctx.measureText(subTxt).width : 0;
+    const pw = Math.max(w1, w2) + 44, ph = subTxt ? 86 : 54;
+    ctx.fillStyle = darkTheme ? 'rgba(16,20,28,0.88)' : 'rgba(248,250,252,0.92)';
+    ctx.beginPath(); ctx.roundRect(xPos - 20, yPos - 28, pw, ph, 14); ctx.fill();
+    ctx.strokeStyle = darkTheme ? 'rgba(255,255,255,0.12)' : 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.fillStyle = darkTheme ? '#f4f7fb' : '#11151c';
+  ctx.font = '800 30px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillText(mainTxt, xPos, yPos);
+  if (subTxt) {
+    ctx.fillStyle = darkTheme ? '#94a3b8' : '#526071';
+    ctx.font = '600 15.5px "Cascadia Code", Consolas, "Microsoft YaHei", monospace';
+    ctx.fillText(subTxt, xPos, yPos + 34);
+  }
+  ctx.restore();
+}
+
+function drawDraftingCursor(x, y, label, colHex, clickP = 0) {
+  ctx.save(); ctx.translate(x, y);
+  if (clickP > 0.01) {
+    ctx.strokeStyle = colHex; ctx.globalAlpha = 1 - clickP; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, 5 + clickP * 20, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.fillStyle = colHex;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(14, 10); ctx.lineTo(7.5, 11.5); ctx.lineTo(4.5, 19); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.font = '700 12px "Cascadia Code", Consolas, "Microsoft YaHei", sans-serif';
+  const tw = ctx.measureText(label).width;
+  ctx.fillStyle = '#11151c'; ctx.beginPath(); ctx.roundRect(14, 10, tw + 16, 22, 4); ctx.fill();
+  ctx.fillStyle = colHex; ctx.fillRect(14, 10, 4, 22);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, 24, 21.5);
+  ctx.restore();
+}
+
+// ==================== SCENE 1 OVERLAY: SWISS HERO POSTER & CLI SPLIT ====================
+function drawScene1_Overlay(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  drawSwissHeader(0, false, 'STUDIO V3 · #嘉立创EDA AI生态热身赛');
+
+  if (tl < 4.55) {
+    // Editorial Swiss Poster Title fading in crisp on Beat 4 (1.92s) right as SW1 clicks ON!
+    const a = easeOut3(clamp((tl - 0.55) / 0.55)) * clamp((4.45 - tl) / 0.45);
+    if (a > 0.01) {
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = '#11151c'; ctx.font = '900 72px "Segoe UI", "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('BREATH-555', 64, 148);
+      ctx.fillStyle = '#ff4f00'; ctx.fillText('MATRIX', 544, 148);
+      ctx.fillStyle = '#526071'; ctx.font = '600 19px "Cascadia Code", Consolas, "Microsoft YaHei", monospace';
+      ctx.fillText('60.0 × 35.0 mm  ·  24K ENIG  ·  57 器件  ·  纯模拟 4×2 矩阵呼吸灯', 66, 196);
+
+      // Right-top live switch status indicator
+      const swOn = tl >= 1.92;
+      ctx.fillStyle = swOn ? '#11151c' : 'rgba(17,21,28,0.06)';
+      ctx.beginPath(); ctx.roundRect(1588, 96, 276, 46, 23); ctx.fill();
+      ctx.fillStyle = swOn ? '#ff4f00' : '#94a3b8';
+      ctx.beginPath(); ctx.arc(1614, 119, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = swOn ? '#ffffff' : '#64748b';
+      ctx.font = '700 14.5px "Cascadia Code", Consolas, "Microsoft YaHei", monospace'; ctx.textAlign = 'left';
+      ctx.fillText(swOn ? 'SW1: ON · 555 BREATHING' : 'SW1: STANDBY · READY', 1632, 120);
+
+      drawSwissCaption('这块 60×35mm 实板，由 AI 经官方 CLI 独立造出。', '0 次手工拉线  ·  实测独立重启回读 STRICT DRC = 0', false, 'left', 64, 982);
+      ctx.restore();
+    }
+  } else {
+    // 4.55..6.40s: Board slides right, minimalist dark-charcoal CLI terminal card snaps cleanly into LEFT 44%!
+    const u = easeOut4(clamp((tl - 4.55) / 0.65));
+    const cardX = lerp(-820, 64, u);
+    ctx.save();
+    ctx.shadowColor = 'rgba(17,24,39,0.16)'; ctx.shadowBlur = 44; ctx.shadowOffsetY = 18;
+    ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.roundRect(cardX, 146, 760, 770, 20); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // Terminal header dots
+    ['#ff5f56', '#ffbd2e', '#27c93f'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cardX + 28 + i*20, 178, 5.5, 0, Math.PI*2); ctx.fill(); });
+    ctx.fillStyle = '#8b98ab'; ctx.font = '600 13px "Cascadia Code", Consolas, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('antigravity · lceda-pro CLI v4.1.128', cardX + 98, 179);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(cardX, 206, 760, 1);
+
+    const lines = [
+      ['PROMPT >', '#ff6b2c', '把 555 呼吸灯重构为 60×35mm 4×2 矩阵实板，0 DRC 出 Gerber'],
+      ['$ lceda-pro doctor', '#60a5fa', '→ connected: true  |  version: 4.1.128.eafc08c8'],
+      ['$ open --headless', '#60a5fa', '→ BREATH_555_MATRIX_V2.eprj3  (ready in 4 polls)'],
+      ['$ startAutoRouting', '#34d399', '→ ULTRA_FAST · 35 nets · 580 segs · 71 vias (100%)'],
+      ['$ pcb_Drc.check(true)', '#f59e0b', '→ 捕获 6 处 J1 槽孔/边沿冲突 → 自动改线自愈'],
+      ['$ reopen & readback', '#34d399', '→ drcStrict: true · drcState: "passed" · drcCount: 0'],
+    ];
+    const visN = Math.min(lines.length, Math.floor((tl - 4.70) / 0.24) + 1);
+    let ly = 256;
+    for (let i = 0; i < visN; i++) {
+      const [cmd, col, desc] = lines[i];
+      ctx.fillStyle = col; ctx.font = '700 17px "Cascadia Code", Consolas, monospace'; ctx.fillText(cmd, cardX + 34, ly);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '500 15.5px "Microsoft YaHei", Consolas, sans-serif'; ctx.fillText(desc, cardX + 34, ly + 28);
+      ly += 86;
+    }
+
+    ctx.fillStyle = 'rgba(255,79,0,0.16)'; ctx.beginPath(); ctx.roundRect(cardX + 34, 834, 692, 50, 10); ctx.fill();
+    ctx.fillStyle = '#ff7840'; ctx.font = '700 16px "Microsoft YaHei", monospace';
+    ctx.fillText('接下来：从 Phase 0 规格 → 原理图联审 → 实板布线与 DRC 自愈全过程', cardX + 54, 861);
+    ctx.restore();
+  }
+}
+
+// ==================== SCENE 2: APPLE KEYNOTE BENTO SPEC & MULTI-SKILL ARCHITECTURE (6.4..14.4s) ====================
+function drawScene2_BentoSpec(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  ctx.fillStyle = '#eef0f4'; ctx.fillRect(0, 0, 1920, 1080);
+  drawSwissHeader(1, false, 'PHASE 0 · SPEC-FIRST & MULTI-SKILL PIPELINE');
+
+  // Section headline
+  ctx.fillStyle = '#11151c'; ctx.font = '900 48px "Segoe UI", "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('先定规格、再启 CLI、多 Skill 协同签核。', 64, 128);
+  ctx.fillStyle = '#5a6778'; ctx.font = '600 17px "Cascadia Code", Consolas, "Microsoft YaHei", monospace';
+  ctx.fillText('吸收 #嘉立创EDA AI生态热身赛 头部开源范式：HTML 预审门禁 + 官方 CLI 极速引擎 + 独立重启回读', 64, 168);
+
+  const cardPop = (delay) => easeOutBack(clamp((tl - delay) / 0.45));
+  const drawCard = (x, y, w, h, bg, delay, drawFn) => {
+    const p = cardPop(delay); if (p <= 0.02) return;
+    ctx.save();
+    ctx.translate(x + w/2, y + h/2); ctx.scale(lerp(0.94, 1, p), lerp(0.94, 1, p)); ctx.translate(-w/2, -h/2);
+    ctx.globalAlpha = clamp((tl - delay) / 0.25);
+    ctx.shadowColor = 'rgba(17,24,39,0.08)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, 0, w, h, 22); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = bg === '#141820' ? 'rgba(255,255,255,0.08)' : 'rgba(17,21,28,0.08)'; ctx.lineWidth = 1.5; ctx.stroke();
+    drawFn(w, h, clamp((tl - delay - 0.15) / 1.8));
+    ctx.restore();
+  };
+
+  // CARD 1 (Top-Left): Live 60×35mm Architectural Matrix Blueprint (animated vector drawing!)
+  drawCard(64, 212, 920, 480, '#ffffff', 0.15, (w, h, p) => {
+    ctx.fillStyle = '#ff4f00'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('01 / PHASE 0 MECHANICAL & MATRIX SPEC', 32, 38);
+    ctx.fillStyle = '#11151c'; ctx.font = '800 24px "Microsoft YaHei", sans-serif'; ctx.fillText('60.0 × 35.0 mm 精准网格与 4×2 灯阵规划', 32, 74);
+
+    // Draw scaled crisp blueprint of the 60x35 board cleanly inside the card
+    const sc = 9.4, ox = 178, oy = 126, bw = 60*sc, bh = 35*sc;
+    const bx = x => ox + x * sc, by = y => oy + (35 - y) * sc;
+    ctx.strokeStyle = '#11151c'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(ox, oy, bw, bh, 3*sc); ctx.stroke();
+    ctx.fillStyle = '#f8fafc'; ctx.fill();
+
+    // Dimension lines: 60.0mm top, 35.0mm left
+    ctx.strokeStyle = '#ff4f00'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(ox, oy - 16); ctx.lineTo(ox + bw, oy - 16); ctx.moveTo(ox - 18, oy); ctx.lineTo(ox - 18, oy + bh); ctx.stroke();
+    ctx.fillStyle = '#ff4f00'; ctx.font = '700 13px Consolas, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('60.00 mm (R3.0)', ox + bw/2, oy - 24);
+    ctx.save(); ctx.translate(ox - 34, oy + bh/2); ctx.rotate(-Math.PI/2); ctx.fillText('35.00 mm', 0, 0); ctx.restore();
+
+    // Functional zone blocks
+    const zones = [
+      [1.5, 5.5, 22.0, 32.5, 'USB-C · TP4056 · DW01KA', '#1b6ef3'],
+      [23.5, 5.5, 39.0, 32.5, 'TP1-5 · TLC555 · Q3/Q4', '#00a86b'],
+      [39.8, 7.5, 58.5, 27.5, '4×2 LED MATRIX (4.80mm)', '#ff4f00'],
+    ];
+    zones.forEach(([x1, y1, x2, y2, lbl, col], idx) => {
+      if (p < idx * 0.22) return;
+      const zx = bx(x1), zy = by(y2), zw = (x2-x1)*sc, zh = (y2-y1)*sc;
+      ctx.fillStyle = col + '14'; ctx.fillRect(zx, zy, zw, zh);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.strokeRect(zx, zy, zw, zh); ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.font = '700 11.5px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText(lbl, zx + 8, zy + 16);
+    });
+    // Real component rectangles popping in
+    const nShow = Math.floor(cadData.components.length * clamp(p * 1.3));
+    for (let i = 0; i < nShow; i++) {
+      const c = cadData.components[i];
+      ctx.save(); ctx.translate(bx(c.x), by(c.y)); ctx.rotate(-c.rot * Math.PI/180);
+      ctx.fillStyle = c.des.startsWith('LED') && c.des !== 'LED1' && c.des !== 'LED2' ? '#ff4f00' : (c.des.startsWith('U') ? '#11151c' : '#475569');
+      ctx.fillRect(-c.w*sc/2, -c.h*sc/2, c.w*sc, c.h*sc);
+      ctx.restore();
+    }
+    // 4 M3 holes
+    for (const h of cadData.m3Holes) {
+      ctx.strokeStyle = '#d99b26'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(bx(h.x), by(h.y), 2.25*sc, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx(h.x), by(h.y), 1.6*sc, 0, Math.PI*2); ctx.fill();
+    }
+  });
+
+  // CARD 2 (Top-Right): Real lceda-pro CLI Execution Stream
+  drawCard(1012, 212, 844, 480, '#141820', 0.45, (w, h, p) => {
+    ctx.fillStyle = '#34d399'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('02 / REAL LCEDA-PRO CLI SESSION LOG', 32, 38);
+    ctx.fillStyle = '#f8fafc'; ctx.font = '800 24px "Microsoft YaHei", sans-serif'; ctx.fillText('无头 CLI 驱动引擎与真实布线日志', 32, 74);
+    const logs = [
+      ['[00.0s] $ lceda-pro open --headless BREATH_555_MATRIX_V2.eprj3', '#7dd3fc'],
+      ['[02.2s] Ready in 4 polls · pcbUuid=7e291d46e2e7638d', '#94a3b8'],
+      ['[03.1s] Placed 57 footprints + 4×M3 + 32 GND ring vias', '#e2e8f0'],
+      ['[04.0s] startAutoRouting({ optimization: ULTRA_FAST })', '#fbbf24'],
+      ['[04.5s] grid 1206×706 · tiers 8/10/14/18/20/24mil · viaInPad=0', '#94a3b8'],
+      ['[11.8s] job fe-auto-my2ze9xr completed 100% (35 nets)', '#34d399'],
+      ['[13.0s] pcb_PrimitivePour.rebuildAllCopperRegions() → G36* Solid', '#e2e8f0'],
+      ['[14.2s] pcb_Drc.checkDetailed() → 6 violations @ J1 Slot Region', '#fb7185'],
+      ['[16.5s] AI Self-Heal → J1 +0.30mm + Right VBUS Via Bridge', '#fbbf24'],
+      ['[18.9s] Save → Close → Reopen Readback: STRICT DRC = 0 PASS', '#34d399'],
+    ];
+    const k = Math.min(logs.length, Math.floor(clamp((tl - 0.8) / 5.4) * logs.length) + 1);
+    logs.slice(0, k).forEach(([ln, col], i) => {
+      ctx.fillStyle = col; ctx.font = '600 14.5px "Cascadia Code", Consolas, monospace';
+      ctx.fillText(ln, 32, 126 + i * 33);
+    });
+  });
+
+  // CARD 3 (Bottom-Left): 4-Skill Quality Gate Pipeline (GitHub Study Integration!)
+  drawCard(64, 720, 1180, 290, '#ffffff', 0.85, (w, h, p) => {
+    ctx.fillStyle = '#1b6ef3'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('03 / GITHUB TOP-REPO MULTI-SKILL QUALITY GATES', 32, 38);
+    ctx.fillStyle = '#11151c'; ctx.font = '800 22px "Microsoft YaHei", sans-serif'; ctx.fillText('四套开源工程 Skill 联合门禁（非单模型盲画）', 32, 72);
+    const pills = [
+      ['lceda-layout-skill', 'Phase 0–4 门禁 · 几何代价审计', '#ff4f00'],
+      ['easyeda-enhanced-pcb', '官方贴盘换层 · 锐角/铜皮核验', '#1b6ef3'],
+      ['easyeda-schematic-review', '官方 300 项原理图联审 (0 P0/P1)', '#00a86b'],
+      ['verify_matrix_v2.py', '4 项一键离线验收 · SHA-256 闭环', '#7c3aed'],
+    ];
+    pills.forEach(([t1, t2, col], i) => {
+      const px = 32 + i * 282, py = 114, pw = 264, ph = 142;
+      const on = tl > 2.2 + i * 0.7;
+      ctx.fillStyle = on ? '#f8fafc' : '#f1f5f9'; ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 14); ctx.fill();
+      ctx.strokeStyle = on ? col : 'rgba(17,21,28,0.08)'; ctx.lineWidth = on ? 2.2 : 1.2; ctx.stroke();
+      ctx.fillStyle = col; ctx.fillRect(px + 18, py + 20, 32, 4);
+      ctx.fillStyle = '#11151c'; ctx.font = '800 15.5px Consolas, monospace'; ctx.fillText(t1, px + 18, py + 52);
+      ctx.fillStyle = '#475569'; ctx.font = '600 13.5px "Microsoft YaHei", sans-serif'; ctx.fillText(t2, px + 18, py + 86);
+      ctx.fillStyle = on ? '#00a86b' : '#94a3b8'; ctx.font = '800 13px Consolas, monospace'; ctx.fillText(on ? '● VERIFIED PASS' : '○ QUEUED', px + 18, py + 120);
+    });
+  });
+
+  // CARD 4 (Bottom-Right): Key Real Numbers Counter
+  drawCard(1272, 720, 584, 290, '#ffffff', 1.15, (w, h, p) => {
+    ctx.fillStyle = '#00a86b'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('04 / VERIFIED BOARD TELEMETRY', 32, 38);
+    const stats = [['57', '实板器件', '#11151c'], ['580', '45° 走线段', '#ff4f00'], ['71', '金属化过孔', '#1b6ef3'], ['0', 'STRICT DRC', '#00a86b']];
+    stats.forEach(([num, lbl, col], i) => {
+      const gx = 34 + (i % 2) * 270, gy = 104 + Math.floor(i / 2) * 98;
+      ctx.fillStyle = col; ctx.font = '900 54px "Cascadia Code", Consolas, monospace'; ctx.fillText(num, gx, gy + 16);
+      ctx.fillStyle = '#64748b'; ctx.font = '700 15px "Microsoft YaHei", sans-serif'; ctx.fillText(lbl, gx + 114, gy + 24);
+    });
+  });
+}
+
+// ==================== SCENE 3: EDITORIAL BRIGHT SCHEMATIC + LIVE OFFICIAL REVIEW AUDIT (14.4..22.4s) ====================
+function drawScene3_SchematicAudit(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  ctx.fillStyle = '#f2f4f7'; ctx.fillRect(0, 0, 1920, 1080);
+  drawSwissHeader(2, false, 'EASYEDA-SCHEMATIC-REVIEW · 300-RULE CLI AUDIT');
+
+  const pageIdx = tl < 4.15 ? 1 : 2;
+  const wireP = pageIdx === 1 ? clamp(tl / 3.70) : clamp((tl - 4.15) / 3.20);
+  const scanP = tl > 6.0 ? clamp((tl - 6.0) / 1.4) : 0;
+
+  // Left 68% Crisp Architectural Drawing Frame
+  const vx = 56, vy = 84, vw = 1236, vh = 936;
+  ctx.save();
+  ctx.shadowColor = 'rgba(17,24,39,0.08)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(vx, vy, vw, vh, 18); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  // Sheet switcher tabs inside white frame
+  ctx.fillStyle = pageIdx === 1 ? '#11151c' : '#e2e8f0'; ctx.beginPath(); ctx.roundRect(vx + 22, vy + 18, 224, 34, 8); ctx.fill();
+  ctx.fillStyle = pageIdx === 1 ? '#ffffff' : '#475569'; ctx.font = '700 13.5px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PAGE 1 · 1_PWR 电源保护', vx + 134, vy + 36);
+  ctx.fillStyle = pageIdx === 2 ? '#11151c' : '#e2e8f0'; ctx.beginPath(); ctx.roundRect(vx + 258, vy + 18, 240, 34, 8); ctx.fill();
+  ctx.fillStyle = pageIdx === 2 ? '#ffffff' : '#475569'; ctx.fillText('PAGE 2 · 2_BREATH 4×2 矩阵', vx + 378, vy + 36);
+
+  // Clip & draw real white schematic vector growth
+  const ix = vx + 18, iy = vy + 66, iw = vw - 36, ih = vh - 84;
+  ctx.save(); ctx.beginPath(); ctx.rect(ix, iy, iw, ih); ctx.clip();
+  const img = pageIdx === 1 ? schWhite1 : schWhite2, data = pageIdx === 1 ? schV4.p1 : schV4.p2;
+  if (img && data) {
+    const baseSc = Math.min((iw - 20) / img.naturalWidth, (ih - 20) / img.naturalHeight);
+    const camZ = pageIdx === 1 ? lerp(1.32, 1.0, easeInOut(clamp((tl - 2.3) / 1.4))) : lerp(1.26, 1.0, easeInOut(clamp((tl - 5.5) / 1.4)));
+    const camCx = pageIdx === 1 ? lerp(0.32, 0.50, easeInOut(clamp(tl / 3.5))) : lerp(0.38, 0.50, easeInOut(clamp((tl - 4.15) / 2.8)));
+    const camCy = pageIdx === 1 ? lerp(0.38, 0.50, easeInOut(clamp(tl / 3.5))) : 0.50;
+    const dw = img.naturalWidth * baseSc * camZ, dh = img.naturalHeight * baseSc * camZ;
+    let ox = ix + iw*0.5 - camCx*dw, oy = iy + ih*0.5 - camCy*dh;
+    if (camZ <= 1.02) { ox = ix + (iw - dw)*0.5; oy = iy + (ih - dh)*0.5; }
+    ctx.drawImage(img, ox, oy, dw, dh);
+    const toX = nx => ox + nx * dw, toY = ny => oy + ny * dh, zS = Math.sqrt(camZ);
+    ctx.lineCap = 'round';
+    let tip = null;
+    for (const sg of data.segs) {
+      const u = clamp((wireP - sg.t0) / Math.max(0.025, sg.t1 - sg.t0)); if (u <= 0.005) continue;
+      const x1 = toX(sg.x1), y1 = toY(sg.y1), x2 = toX(sg.x1 + (sg.x2 - sg.x1)*u), y2 = toY(sg.y1 + (sg.y2 - sg.y1)*u);
+      ctx.strokeStyle = sg.isPwr ? '#e11d48' : '#008f5a'; ctx.lineWidth = (sg.isPwr ? 2.8 : 2.0) * zS;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (u > 0.05 && u < 0.95) tip = [x2, y2];
+    }
+    for (const lb of (data.netLabels || [])) {
+      const idx = data.netLabels.indexOf(lb), popT = 0.08 + (idx / Math.max(1, data.netLabels.length)) * 0.82, dt = wireP - popT;
+      if (dt < 0) continue;
+      const px = toX(lb.x), py = toY(lb.y), lx = px + (lb.isPwr ? 0 : (lb.x < 0.14 ? -32*zS : 32*zS)), ly = py + (lb.isPwr ? -16*zS : 0);
+      const isFresh = dt < 0.18;
+      ctx.font = `800 ${Math.round(13*zS)}px Consolas, monospace`;
+      const tw = ctx.measureText(lb.name).width + 16*zS, th = 20*zS;
+      ctx.fillStyle = isFresh ? '#ff4f00' : (lb.isPwr ? '#fff1f2' : '#eff6ff');
+      ctx.beginPath(); ctx.roundRect(lx - tw/2, ly - th/2, tw, th, 4); ctx.fill();
+      ctx.strokeStyle = isFresh ? '#ff4f00' : (lb.isPwr ? '#e11d48' : '#1b6ef3'); ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = isFresh ? '#ffffff' : (lb.isPwr ? '#be123c' : '#1d4ed8'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(lb.name, lx, ly + 0.5);
+    }
+    if (tip && scanP <= 0.01) drawDraftingCursor(tip[0] + 4, tip[1] + 4, pageIdx === 1 ? 'PWR_AGENT' : '555_AGENT', '#ff4f00');
+    if (scanP > 0.01 && scanP < 0.99) {
+      const sx = ix + iw * scanP, gs = ctx.createLinearGradient(sx - 120, 0, sx + 10, 0);
+      gs.addColorStop(0, 'rgba(0,168,107,0)'); gs.addColorStop(1, 'rgba(0,168,107,0.34)');
+      ctx.fillStyle = gs; ctx.fillRect(sx - 120, iy, 124, ih); ctx.fillStyle = '#00a86b'; ctx.fillRect(sx, iy, 3, ih);
+    }
+  }
+  ctx.restore(); ctx.restore();
+
+  // Right 28% Official Schematic Review Audit Sidebar (clean white card!)
+  const rx = 1320, ry = 84, rw = 544, rh = 936;
+  ctx.save();
+  ctx.shadowColor = 'rgba(17,24,39,0.08)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 18); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = '#00a86b'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('OFFICIAL SCHEMATIC REVIEW SKILL', rx + 30, ry + 42);
+  ctx.fillStyle = '#11151c'; ctx.font = '900 30px "Microsoft YaHei", sans-serif'; ctx.fillText('原理图网表联审', rx + 30, ry + 84);
+  ctx.fillStyle = '#64748b'; ctx.font = '600 14px Consolas, monospace'; ctx.fillText('easyeda-schematic-review --source cli', rx + 30, ry + 118);
+
+  const checks = [
+    ['电源完整性 · VBUS_RAW / VBAT / VSYS / 3V3', '0 冲突', 0.6],
+    ['USB-C CC1/CC2 5.1kΩ 下拉电阻 (R1/R2)', '已验证', 1.5],
+    ['TP4056 + DW01KA + 8205A 双保护链路', '闭环', 2.4],
+    ['TLC555CDR 三角波 RC 充电与 Q3/Q4 达林顿', '匹配', 3.8],
+    ['8 路独立 47Ω 限流电阻 (R12–R19)', '均衡', 5.0],
+    ['P0 致命缺陷 / P1 高危缺陷扫描', '0 / 0', 6.4],
+  ];
+  checks.forEach(([label, res, tOn], i) => {
+    const cy = ry + 174 + i * 94, ok = tl >= tOn;
+    ctx.fillStyle = ok ? '#f8fafc' : '#f1f5f9'; ctx.beginPath(); ctx.roundRect(rx + 28, cy, rw - 56, 76, 12); ctx.fill();
+    ctx.strokeStyle = ok ? 'rgba(0,168,107,0.38)' : 'rgba(17,21,28,0.06)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = ok ? '#11151c' : '#94a3b8'; ctx.font = '700 15.5px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left'; ctx.fillText(label, rx + 46, cy + 30);
+    ctx.fillStyle = ok ? '#00a86b' : '#94a3b8'; ctx.font = '800 14px Consolas, monospace'; ctx.fillText(ok ? `✓ PASS · ${res}` : '⋯ CHECKING', rx + 46, cy + 56);
+  });
+
+  // Final green audit stamp
+  if (tl > 6.6) {
+    const a = easeOutBack(clamp((tl - 6.6) / 0.45));
+    ctx.save(); ctx.translate(rx + rw/2, ry + 826); ctx.scale(a, a);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(-242, -56, 484, 112, 16); ctx.fill();
+    ctx.fillStyle = '#34d399'; ctx.font = '900 32px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ERC + 联审 · 0 P0 / 0 P1', 0, -10);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 14.5px Consolas, monospace'; ctx.fillText('57 Components · 35 Nets · Report HTML Ready', 0, 28);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// ==================== SCENE 4: LIGHT BRAUN/TE DRAFTING TABLE PLACEMENT + REAL ROUTING (22.4..34.4s) ====================
+function drawLightBoardViewport(vx, vy, vw, vh, zoom, fx, fy, opts = {}) {
+  const BW = cadData.boardW, BH = cadData.boardH, CR = cadData.cornerR;
+  const baseSc = Math.min((vw - 110) / BW, (vh - 120) / BH), sc = baseSc * zoom;
+  const bx = x => vx + vw*0.5 + (x - fx)*sc, by = y => vy + vh*0.52 - (y - fy)*sc;
+
+  ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+  ctx.fillStyle = opts.bg || '#f4f6f9'; ctx.fillRect(vx, vy, vw, vh);
+
+  // Subtle architectural drafting paper grid (2mm minor, 10mm major)
+  const gStep = 2.0 * sc;
+  if (gStep >= 10) {
+    ctx.strokeStyle = 'rgba(17,24,39,0.055)'; ctx.lineWidth = 1;
+    const gx0 = vx + (((bx(0) - vx) % gStep) + gStep) % gStep, gy0 = vy + (((by(0) - vy) % gStep) + gStep) % gStep;
+    ctx.beginPath();
+    for (let x = gx0; x < vx + vw; x += gStep) { ctx.moveTo(x, vy); ctx.lineTo(x, vy + vh); }
+    for (let y = gy0; y < vy + vh; y += gStep) { ctx.moveTo(vx, y); ctx.lineTo(vx + vw, y); }
+    ctx.stroke();
+  }
+
+  const x0 = bx(0), y0 = by(BH), bwPx = BW*sc, bhPx = BH*sc, crPx = CR*sc;
+  // Crisp soft studio shadow under board slab on light paper!
+  ctx.save();
+  ctx.shadowColor = 'rgba(15,23,42,0.16)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
+  ctx.fillStyle = opts.boardBg || '#151921';
+  ctx.beginPath(); ctx.roundRect(x0, y0, bwPx, bhPx, crPx); ctx.fill();
+  ctx.restore();
+
+  if (opts.showPour && pourBotLightCanvas && pourTopLightCanvas) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, bwPx, bhPx, crPx); ctx.clip();
+    ctx.globalAlpha = 0.28; ctx.drawImage(pourBotLightCanvas, x0, y0, bwPx, bhPx);
+    ctx.globalAlpha = 0.22; ctx.drawImage(pourTopLightCanvas, x0, y0, bwPx, bhPx);
+    ctx.restore();
+  }
+
+  // Ratsnest airwires (sleek steel-blue hairlines!)
+  let remAir = 0; const rP = opts.routeP ?? 0;
+  if (opts.airwireAlpha > 0.01) {
+    ctx.save(); ctx.strokeStyle = `rgba(96,165,250,${0.48 * opts.airwireAlpha})`; ctx.lineWidth = Math.max(1.0, 0.05*sc);
+    for (const aw of cadData.airwires) {
+      if (opts.useCompState) {
+        const s1 = opts.compState[aw.c1], s2 = opts.compState[aw.c2]; if (!s1 || !s2) continue;
+        const r1 = s1.rot*Math.PI/180, r2 = s2.rot*Math.PI/180;
+        ctx.beginPath();
+        ctx.moveTo(bx(s1.x + aw.lx1*Math.cos(r1) - aw.ly1*Math.sin(r1)), by(s1.y + aw.lx1*Math.sin(r1) + aw.ly1*Math.cos(r1)));
+        ctx.lineTo(bx(s2.x + aw.lx2*Math.cos(r2) - aw.ly2*Math.sin(r2)), by(s2.y + aw.lx2*Math.sin(r2) + aw.ly2*Math.cos(r2)));
+        ctx.stroke(); remAir++;
+      } else {
+        if (rP >= aw.tVanish && opts.traceMode !== 'none') continue;
+        remAir++; ctx.beginPath(); ctx.moveTo(bx(aw.x1), by(aw.y1)); ctx.lineTo(bx(aw.x2), by(aw.y2)); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Real copper traces: International Safety Orange (#FF5A1F) on Top, Precision Cobalt (#3B82F6) on Bottom!
+  let routed = 0;
+  if (opts.traceMode && opts.traceMode !== 'none') {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const lyr of [2, 1]) {
+      for (const s of cadData.segs) {
+        if (s.layer !== lyr) continue;
+        let u = 1.0;
+        if (opts.traceMode === 'grow') u = clamp((rP - s.t0 * 0.88) / Math.max(0.02, (s.t1 - s.t0) * 0.88 + 0.04));
+        if (u <= 0.005) continue;
+        if (u >= 0.98) routed++;
+        const x1 = bx(s.x1), y1 = by(s.y1), x2 = bx(lerp(s.x1, s.x2, u)), y2 = by(lerp(s.y1, s.y2, u));
+        ctx.strokeStyle = lyr === 1 ? (s.isPwr ? '#ff4f00' : '#ff7838') : '#3b82f6';
+        ctx.lineWidth = Math.max(1.8, s.w * sc * (s.isPwr ? 1.08 : 0.96));
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
+    }
+  }
+
+  // M3 gold holes
+  for (const p of cadData.m3Pads) {
+    ctx.fillStyle = '#ebb642'; ctx.beginPath(); ctx.arc(bx(p.x), by(p.y), (p.w/2)*sc, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f4f6f9'; ctx.beginPath(); ctx.arc(bx(p.x), by(p.y), (p.hole/2)*sc, 0, Math.PI*2); ctx.fill();
+  }
+
+  // Footprints (crisp gold pads + clean ivory courtyard)
+  cadData.components.forEach((c, ci) => {
+    const st = opts.compState ? opts.compState[ci] : { x: c.x, y: c.y, rot: c.rot, state: 'placed' };
+    ctx.save(); ctx.translate(bx(st.x), by(st.y)); ctx.rotate(-st.rot * Math.PI/180);
+    ctx.strokeStyle = st.state === 'dragging' ? '#ff4f00' : 'rgba(226,232,240,0.68)';
+    ctx.lineWidth = Math.max(1.0, (st.state === 'dragging' ? 0.14 : 0.075) * sc);
+    ctx.strokeRect(-c.w*sc/2, -c.h*sc/2, c.w*sc, c.h*sc);
+    for (const p of (c.localPads || [])) {
+      ctx.save(); ctx.translate(p.lx*sc, -p.ly*sc); ctx.rotate(-p.lrot*Math.PI/180);
+      ctx.fillStyle = '#f0be46';
+      const pw = p.w*sc, ph = p.h*sc;
+      if (p.shape === 'ELLIPSE' || p.shape === 'OVAL') { ctx.beginPath(); ctx.ellipse(0,0,pw/2,ph/2,0,0,Math.PI*2); ctx.fill(); }
+      else { ctx.beginPath(); ctx.roundRect(-pw/2,-ph/2,pw,ph,Math.min(pw,ph)*0.15); ctx.fill(); }
+      if (p.hole > 0) { ctx.fillStyle = '#151921'; ctx.beginPath(); ctx.arc(0,0,(p.hole/2)*sc,0,Math.PI*2); ctx.fill(); }
+      ctx.restore();
+    }
+    if (opts.showDes !== false && (c.w >= 1.5 || sc >= 14)) {
+      let tr = ((-st.rot % 360) + 540) % 360 - 180; if (tr > 90 || tr < -90) ctx.rotate(Math.PI);
+      ctx.fillStyle = st.state === 'dragging' ? '#ff7840' : 'rgba(241,245,249,0.88)';
+      ctx.font = `700 ${Math.max(8, Math.min(14, Math.round(0.38*sc)))}px Consolas, monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c.des, 0, 0);
+    }
+    ctx.restore();
+  });
+
+  if (opts.showVias) {
+    for (const v of cadData.vias) {
+      if (opts.traceMode === 'grow' && v.t > rP) continue;
+      ctx.fillStyle = '#f5ca5a'; ctx.beginPath(); ctx.arc(bx(v.x), by(v.y), Math.max(2.2, 0.28*sc), 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#151921'; ctx.beginPath(); ctx.arc(bx(v.x), by(v.y), Math.max(1.0, 0.12*sc), 0, Math.PI*2); ctx.fill();
+    }
+  }
+  if (opts.showSilk && silkLightCanvas) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x0, y0, bwPx, bhPx, crPx); ctx.clip();
+    ctx.globalAlpha = 0.94; ctx.drawImage(silkLightCanvas, x0, y0, bwPx, bhPx); ctx.restore();
+  }
+  // 24K gold chamfered perimeter border
+  ctx.strokeStyle = '#e5b23e'; ctx.lineWidth = 3.0; ctx.beginPath(); ctx.roundRect(x0, y0, bwPx, bhPx, crPx); ctx.stroke();
+  ctx.restore();
+  return { bx, by, sc, remAir, routed };
+}
+
+function drawScene4_DraftingCAD(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 0, 1920, 1080);
+  drawSwissHeader(3, false, '60.0×35.0mm MATRIX · 580 TRACES · 71 VIAS · 0 VIA-IN-PAD');
+
+  const isPlace = tl < 5.4;
+  // Left editorial console sidebar (410px wide, crisp white/charcoal contrast)
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 55, 420, 1025);
+  ctx.fillStyle = 'rgba(17,21,28,0.08)'; ctx.fillRect(420, 55, 1, 1025);
+
+  if (isPlace) {
+    const p = clamp((tl - 0.35) / 4.45);
+    const compState = cadData.components.map((c, idx) => {
+      // Staged neatly above/below the board in precision trays (totally different from V1's right-side dump!)
+      const trayY = idx % 2 === 0 ? 41.5 : -6.5;
+      const trayX = 4.0 + (idx / 57) * 52.0;
+      const tStart = c.t * 0.72, u = easeOut4(clamp((p - tStart) / 0.24));
+      return {
+        x: lerp(trayX, c.x, u), y: lerp(trayY, c.y, u), rot: lerp(0, c.rot, u),
+        state: u <= 0.01 ? 'staged' : (u < 0.98 ? 'dragging' : 'placed')
+      };
+    });
+    const placedN = compState.filter(s => s.state === 'placed').length;
+    const vp = drawLightBoardViewport(421, 55, 1499, 1025, lerp(0.86, 1.0, easeInOut(clamp((tl - 4.4) / 0.9))), 30.0, 17.5, {
+      airwireAlpha: 0.95, useCompState: true, compState, traceMode: 'none'
+    });
+
+    // Architectural 4.80mm alignment ruler overlay on the 4×2 LED matrix once LEDs land!
+    if (p > 0.72) {
+      const a = clamp((p - 0.72) / 0.20);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.strokeStyle = '#ff4f00'; ctx.lineWidth = 2.0;
+      const yTop = vp.by(27.8);
+      [41.7, 46.5, 51.3, 56.1].forEach((mx, i) => {
+        ctx.beginPath(); ctx.moveTo(vp.bx(mx), vp.by(25.2)); ctx.lineTo(vp.bx(mx), yTop); ctx.stroke();
+        if (i < 3) {
+          ctx.beginPath(); ctx.moveTo(vp.bx(mx), yTop + 6); ctx.lineTo(vp.bx([41.7,46.5,51.3,56.1][i+1]), yTop + 6); ctx.stroke();
+          ctx.fillStyle = '#ff4f00'; ctx.font = '800 12.5px Consolas, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('4.80', vp.bx(mx + 2.4), yTop - 6);
+        }
+      });
+      ctx.restore();
+    }
+
+    // Left panel telemetry
+    ctx.fillStyle = '#ff4f00'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('STAGE 4A / SWARM PLACEMENT', 42, 118);
+    ctx.fillStyle = '#11151c'; ctx.font = '900 38px "Microsoft YaHei", sans-serif'; ctx.fillText('矩阵磁力摆件', 42, 166);
+    ctx.fillStyle = placedN >= 57 ? '#00a86b' : '#11151c'; ctx.font = '900 74px "Cascadia Code", Consolas, monospace'; ctx.fillText(String(placedN).padStart(2,'0'), 42, 264);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 28px Consolas, monospace'; ctx.fillText('/ 57', 152, 266);
+
+    [['19 固定电阻 + 8 电容', '100% 水平 0°/180° 齐平', p > 0.45],
+     ['5 个测点 TP1–TP5', 'X = 25.05 mm 垂直等距成列', p > 0.58],
+     ['4×2 矩阵呼吸灯阵', '列距 4.80 mm · 中心对称', p > 0.78]].forEach(([t1, t2, ok], i) => {
+      const y = 358 + i * 94;
+      ctx.fillStyle = ok ? '#f8fafc' : '#ffffff'; ctx.beginPath(); ctx.roundRect(42, y, 336, 76, 12); ctx.fill();
+      ctx.strokeStyle = ok ? '#ff4f00' : 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#11151c'; ctx.font = '800 16px "Microsoft YaHei", sans-serif'; ctx.fillText(t1, 60, y + 28);
+      ctx.fillStyle = ok ? '#ff4f00' : '#64748b'; ctx.font = '600 13.5px Consolas, "Microsoft YaHei", monospace'; ctx.fillText(t2, 60, y + 54);
+    });
+  } else {
+    // 4B (5.4..12.0s): Continuous real 45° routing growth + real auto-route log stream!
+    const t2 = tl - 5.4, routeP = clamp(t2 / 5.4);
+    const zoom = t2 < 2.2 ? lerp(1.0, 1.48, easeInOut(t2 / 1.0)) : (t2 < 4.5 ? lerp(1.48, 1.38, (t2 - 2.2)/2.3) : lerp(1.38, 1.0, easeInOut((t2 - 4.5) / 1.0)));
+    const fx   = t2 < 2.2 ? lerp(30.0, 19.0, easeInOut(t2 / 1.0)) : (t2 < 4.5 ? lerp(19.0, 44.0, easeInOut((t2 - 2.2)/2.3)) : lerp(44.0, 30.0, easeInOut((t2 - 4.5) / 1.0)));
+    const vp = drawLightBoardViewport(421, 55, 1499, 1025, zoom, fx, 17.5, {
+      airwireAlpha: 0.90, traceMode: 'grow', routeP, showVias: true, showPour: routeP > 0.92
+    });
+
+    // Left dark CLI log card inside clean white sidebar!
+    ctx.fillStyle = '#1b6ef3'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('STAGE 4B / ULTRA_FAST ROUTER', 42, 118);
+    ctx.fillStyle = '#11151c'; ctx.font = '900 36px "Microsoft YaHei", sans-serif'; ctx.fillText('实时 45° 走线', 42, 166);
+
+    const segNow = routeP >= 0.99 ? 580 : Math.min(580, Math.round(vp.routed * (580 / Math.max(1, cadData.segs.length))));
+    ctx.fillStyle = routeP >= 0.99 ? '#00a86b' : '#ff4f00'; ctx.font = '900 66px Consolas, monospace'; ctx.fillText(String(segNow), 42, 254);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 22px Consolas, monospace'; ctx.fillText('/ 580 SEGS', 194, 258);
+    ctx.fillStyle = '#475569'; ctx.font = '700 15px "Microsoft YaHei", sans-serif'; ctx.fillText(`待连飞线：${vp.remAir} 条   ·   过孔：71`, 42, 302);
+
+    // Legend swatches
+    ctx.fillStyle = '#ff4f00'; ctx.fillRect(42, 336, 22, 6); ctx.fillStyle = '#11151c'; ctx.font = '700 13.5px "Microsoft YaHei", sans-serif'; ctx.fillText('Top 顶层走线 (24/18/10mil)', 74, 340);
+    ctx.fillStyle = '#3b82f6'; ctx.fillRect(42, 366, 22, 6); ctx.fillStyle = '#11151c'; ctx.fillText('Bottom 底层走线 + G36 铺铜', 74, 370);
+
+    // Real AutoRoute engine log box
+    ctx.fillStyle = '#141820'; ctx.beginPath(); ctx.roundRect(36, 412, 348, 560, 14); ctx.fill();
+    ctx.fillStyle = '#34d399'; ctx.font = '700 12px Consolas, monospace'; ctx.fillText('job: fe-auto-my2ze9xr-3h85hr', 54, 444);
+    const rLogs = [
+      'board: 2 layers, 170 pads, 35 nets',
+      'grid 1206x706 pitch 1.9685 mil',
+      'PWR_MAIN: 24/20/16 mil (neck 7)',
+      'PWR_3V3:  18/14 mil (neck 8)',
+      'SIGNAL:   10/8 mil · 45° chamfer',
+      'via: 24/12 mil · viaInPadMin=999',
+      'reserved pin escapes: 51',
+      'local nets routed: 21 / 21',
+      'net round 0 open: 0 (-)',
+      'GND pours L1/L2: rebuild OK',
+      'status: completed (100%)',
+    ];
+    const rn = Math.min(rLogs.length, Math.floor(routeP * rLogs.length) + 2);
+    rLogs.slice(0, rn).forEach((l, i) => {
+      ctx.fillStyle = i >= rLogs.length - 2 ? '#34d399' : '#cbd5e1';
+      ctx.font = '500 13px Consolas, monospace'; ctx.fillText(l, 54, 486 + i * 38);
+    });
+  }
+}
+
+// ==================== SCENE 5: INTERACTIVE WIPE-SLIDER REAL SELF-HEAL (DRC 6 -> 0) + ANTI-CIRCULAR READBACK (34.4..42.4s) ====================
+function drawScene5_SurgicalSelfHeal(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  ctx.fillStyle = '#f2f4f7'; ctx.fillRect(0, 0, 1920, 1080);
+  drawSwissHeader(4, false, 'AUTONOMOUS FAULT INTERCEPTION & INDEPENDENT REOPEN READBACK');
+
+  ctx.fillStyle = '#11151c'; ctx.font = '900 42px "Microsoft YaHei", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('实测拦截 6 处真实 DRC 冲突，自动改线自愈并重启回读归零。', 64, 114);
+
+  // Main giant interactive Before/After wipe viewport (1792 x 660) — totally different from V1's 2-box split!
+  const vx = 64, vy = 152, vw = 1792, vh = 640;
+  const wipeU = tl < 2.2 ? 0.0 : (tl < 5.0 ? easeInOut((tl - 2.2) / 2.8) : 1.0);
+  const splitX = vx + vw * wipeU;
+
+  // Draw AFTER (repaired) full canvas underneath
+  const vpA = drawLightBoardViewport(vx, vy, vw, vh, 2.35, 11.2, 22.0, {
+    bg: '#eef2f6', showPour: true, showVias: true, showSilk: true, traceMode: 'all'
+  });
+  // Highlight clean repaired +X VBUS bridge at x=7.45mm & U1 silk clearance in emerald!
+  ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+  ctx.strokeStyle = '#00c97d'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(vpA.bx(7.45), vpA.by(24.70)); ctx.lineTo(vpA.bx(7.45), vpA.by(19.90)); ctx.stroke();
+  for (const [gx, gy, tag] of [[7.45, 24.70, '✓ +X VBUS 穿孔桥接'], [1.35, 26.63, '✓ J1 +0.30mm 边沿合规'], [18.60, 22.45, '✓ U1 丝印无压框']]) {
+    const sx = vpA.bx(gx), sy = vpA.by(gy);
+    ctx.strokeStyle = '#00c97d'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(sx, sy, 28, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(sx + 28, sy - 14, 186, 28, 6); ctx.fill();
+    ctx.fillStyle = '#34d399'; ctx.font = '700 13px "Microsoft YaHei", Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText(tag, sx + 38, sy + 2);
+  }
+  ctx.restore();
+
+  // Clip & draw BEFORE (faulty DRC=6) on RIGHT side of wipe slider (splitX..vx+vw)!
+  if (wipeU < 0.999) {
+    ctx.save(); ctx.beginPath(); ctx.rect(splitX, vy, vx + vw - splitX, vh); ctx.clip();
+    const vpB = drawLightBoardViewport(vx, vy, vw, vh, 2.35, 11.2, 22.0, {
+      bg: '#f7efef', showPour: true, showVias: true, showSilk: false, traceMode: 'all'
+    });
+    // Render the REAL offending VBUS U-loop crossing left alignment slots at x=5.07mm!
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(vpB.bx(6.33), vpB.by(24.55)); ctx.lineTo(vpB.bx(3.93), vpB.by(24.55));
+    ctx.lineTo(vpB.bx(3.93), vpB.by(20.05)); ctx.lineTo(vpB.bx(6.33), vpB.by(20.05)); ctx.stroke();
+    const pulse = 1 + Math.sin(tl * 12) * 0.08;
+    for (const [fx, fy, tag] of [[5.07, 24.69, '✗ Slot Region 0.00mm'], [5.07, 19.91, '✗ Slot Region 0.00mm'], [1.05, 26.63, '✗ Edge 0.166mm < 0.30mm'], [18.5, 19.9, '✗ U1 丝印碰框']]) {
+      const sx = vpB.bx(fx), sy = vpB.by(fy);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(sx, sy, 30 * pulse, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.fill();
+      ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.roundRect(sx + 28, sy - 14, 196, 28, 6); ctx.fill();
+      ctx.fillStyle = '#fecaca'; ctx.font = '700 13px Consolas, "Microsoft YaHei", monospace'; ctx.textAlign = 'left'; ctx.fillText(tag, sx + 38, sy + 2);
+    }
+    ctx.restore();
+  }
+
+  // Crisp Swiss Wipe Hairline & Handle
+  if (wipeU > 0.01 && wipeU < 0.99) {
+    ctx.fillStyle = '#ff4f00'; ctx.fillRect(splitX - 2, vy, 4, vh);
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(splitX, vy + vh/2, 22, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#ff4f00'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ff4f00'; ctx.font = '900 16px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText('⇄', splitX, vy + vh/2 + 1);
+  }
+  ctx.strokeStyle = 'rgba(17,21,28,0.14)'; ctx.lineWidth = 2; ctx.strokeRect(vx, vy, vw, vh);
+
+  // Top-left (AFTER emerald) & Top-right (BEFORE crimson) pills both visible simultaneously during wipe!
+  if (wipeU > 0.08) {
+    ctx.fillStyle = '#00a86b'; ctx.beginPath(); ctx.roundRect(vx + 24, vy + 22, 296, 44, 10); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 15.5px Consolas, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('AFTER · STRICT DRC = 0 PASS', vx + 172, vy + 45);
+  }
+  if (wipeU < 0.92) {
+    ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(vx + vw - 320, vy + 22, 296, 44, 10); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 15.5px Consolas, monospace'; ctx.textAlign = 'center';
+    ctx.fillText('BEFORE · STRICT DRC = 6 FAIL', vx + vw - 172, vy + 45);
+  }
+
+  // Bottom 4-Stage Anti-Circular-Proof Trust Chain (Save -> SHA-256 Diff -> Close & Reopen -> Independent Readback!)
+  const chain = [
+    ['01 · 保存落盘', 'pcb_Document.save()', tl >= 4.2],
+    ['02 · 磁盘哈希比对', 'SHA-256: eb20ce → 398e55', tl >= 4.9],
+    ['03 · 销毁重开会话', 'session close → fresh open', tl >= 5.6],
+    ['04 · 独立复检通过', 'drcStrict: true · drcCount: 0', tl >= 6.3],
+  ];
+  chain.forEach(([t1, t2, ok], i) => {
+    const cx = 64 + i * 456, cy = 824, cw = 428, ch = 186;
+    ctx.fillStyle = ok ? '#ffffff' : '#f8fafc'; ctx.beginPath(); ctx.roundRect(cx, cy, cw, ch, 16); ctx.fill();
+    ctx.strokeStyle = ok ? '#00a86b' : 'rgba(17,21,28,0.10)'; ctx.lineWidth = ok ? 2.4 : 1.4; ctx.stroke();
+    ctx.fillStyle = ok ? '#00a86b' : '#94a3b8'; ctx.font = '800 13px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText(ok ? '● VERIFIED' : '○ PENDING', cx + 26, cy + 38);
+    ctx.fillStyle = '#11151c'; ctx.font = '900 24px "Microsoft YaHei", sans-serif'; ctx.fillText(t1, cx + 26, cy + 84);
+    ctx.fillStyle = '#475569'; ctx.font = '600 15px Consolas, monospace'; ctx.fillText(t2, cx + 26, cy + 128);
+    if (i < 3) { ctx.fillStyle = ok ? '#00a86b' : '#cbd5e1'; ctx.font = '800 22px Consolas, monospace'; ctx.textAlign = 'center'; ctx.fillText('→', cx + cw + 14, cy + ch/2); }
+  });
+}
+
+// ==================== SCENE 6 OVERLAY: WHITE-STUDIO X-RAY PEEL & 5-STRATA ARCHITECTURAL CALLOUTS ====================
+function drawScene6_Overlay(tl, expAmt) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  drawSwissHeader(5, false, '1016-DPI REAL GERBER PBR · 5-STRATA ARCHITECTURAL DECONSTRUCTION');
+
+  if (tl < 2.8) {
+    drawSwissCaption('X 光剥层透视：1016-DPI 真实蚀刻铜箔与实心 GND 铺铜。', 'Gerber_TopLayer.GTL (5× G36* Solid)  ·  与 3D 元件焊盘毫米级对齐', false, 'left', 64, 982);
+  } else {
+    const a = clamp((expAmt - 0.35) / 0.45);
+    if (a > 0.02) {
+      ctx.save(); ctx.globalAlpha = a;
+      // Clean dark-ink architectural callout hairlines on pure white cyclorama!
+      const items = [
+        { x1: 1120, y1: 248, x2: 1318, y2: 234, num: '01', title: '57 颗真实 3D 元件层', sub: 'USB-C / PH2.0 · RV1 电位器 · 4×2 呼吸灯阵', col: '#ff4f00' },
+        { x1: 1218, y1: 422, x2: 1318, y2: 382, num: '02', title: '哑光黑阻焊 · 24K 沉金', sub: '1016-DPI 实板 Gerber · 166 金焊盘 · 57 位号', col: '#c88a12' },
+        { x1: 1218, y1: 514, x2: 1318, y2: 520, num: '03', title: '顶层 1oz 蚀刻电路箔', sub: '580 段 45° 实铜走线与敷铜', col: '#d95d1e' },
+        { x1: 1212, y1: 608, x2: 1318, y2: 654, num: '04', title: 'FR-4 1.6mm + 71 金过孔柱', sub: '全周 24K 缎面沉金包边 · 贯通双层', col: '#1b6ef3' },
+        { x1: 1175, y1: 720, x2: 1318, y2: 784, num: '05', title: '底层完整 GND 铜平面', sub: '低阻抗回流地平面 + 正向丝印铭牌', col: '#00a86b' },
+      ];
+      items.forEach((ld, idx) => {
+        const ai = clamp((a - idx * 0.06) * 2.0); if (ai <= 0.02) return;
+        ctx.save(); ctx.globalAlpha = ai;
+        ctx.strokeStyle = 'rgba(17,21,28,0.34)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(ld.x1, ld.y1); ctx.lineTo(ld.x2 - 20, ld.y2); ctx.lineTo(ld.x2, ld.y2); ctx.stroke();
+        ctx.fillStyle = ld.col; ctx.beginPath(); ctx.arc(ld.x1, ld.y1, 4.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = ld.col; ctx.font = '800 14px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText(ld.num, ld.x2 + 14, ld.y2 - 2);
+        ctx.fillStyle = '#11151c'; ctx.font = '900 22px "Microsoft YaHei", sans-serif'; ctx.fillText(ld.title, ld.x2 + 48, ld.y2 - 2);
+        ctx.fillStyle = '#526071'; ctx.font = '600 14.5px "Microsoft YaHei", sans-serif'; ctx.fillText(ld.sub, ld.x2 + 48, ld.y2 + 24);
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+    drawSwissCaption(expAmt > 0.35 ? '白棚五层硬件解构透视 · 每层皆为真实 Gerber 数据。' : '五层磁吸回落 · 24K 缎面沉金实板成型。', '', false, 'left', 64, 988);
+  }
+}
+
+// ==================== SCENE 7B OVERLAY: TEENAGE ENGINEERING STYLE INSTRUMENT OSCILLOSCOPE ====================
+function drawTEOscilloscope(phaseRad, breathVal, freqHz, rvOhmK) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  drawSwissHeader(6, true, 'ANALOG HARDWARE INSTRUMENT · RV1 LIVE MODULATION');
+
+  // Minimalist Teenage Engineering / Braun style crisp white-card scope cleanly in BOTTOM-LEFT (never covering RV1!)
+  const x0 = 64, y0 = 738, w = 446, h = 180;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.42)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.96)'; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 14); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.fillStyle = '#ff4f00'; ctx.fillRect(x0 + 20, y0 + 20, 8, 8);
+  ctx.fillStyle = '#11151c'; ctx.font = '800 13.5px Consolas, monospace'; ctx.textAlign = 'left';
+  ctx.fillText(`TP2 RAMP · RV1 = ${rvOhmK.toFixed(1)} kΩ`, x0 + 38, y0 + 25);
+  ctx.fillStyle = '#ff4f00'; ctx.textAlign = 'right';
+  ctx.fillText(`f = ${freqHz.toFixed(2)} Hz`, x0 + w - 20, y0 + 25);
+
+  const gx = x0 + 20, gw = w - 40, gy = y0 + h - 24, gh = h - 78;
+  ctx.strokeStyle = 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + gw, gy); ctx.moveTo(gx, gy - gh/2); ctx.lineTo(gx + gw, gy - gh/2); ctx.moveTo(gx, gy - gh); ctx.lineTo(gx + gw, gy - gh); ctx.stroke();
+
+  ctx.strokeStyle = '#ff3b1f'; ctx.lineWidth = 3.0; ctx.beginPath();
+  for (let i = 0; i <= 100; i++) {
+    const u = i / 100, span = lerp(2.0, 5.2, clamp((freqHz - 0.45) / 0.95));
+    const ph = phaseRad - (1 - u) * Math.PI * span, bv = Math.pow(0.5 - 0.5 * Math.cos(ph), 1.45);
+    if (i === 0) ctx.moveTo(gx + u*gw, gy - bv*gh); else ctx.lineTo(gx + u*gw, gy - bv*gh);
+  }
+  ctx.stroke();
+  const dotY = gy - breathVal * gh;
+  ctx.fillStyle = '#11151c'; ctx.beginPath(); ctx.arc(gx + gw, dotY, 5, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#ff3b1f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(gx + gw, dotY, 9.5, 0, Math.PI*2); ctx.stroke();
+  ctx.restore();
+
+  drawSwissCaption('旋拧 RV1 铜质电位器，实时加速 555 三角波呼吸频率。', `纯模拟 RC 恒流曲线  ·  I_MATRIX = ${(breathVal * 44.8).toFixed(1)} mA  ·  无需一行 MCU 代码`, true, 'left', 64, 982, true);
+}
+
+// ==================== SCENE 8 OVERLAY: APPLE KEYNOTE 4-FINISH COLORWAY PARADE ====================
+function drawScene8_Colorway(idx, subU) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  drawSwissHeader(7, false, 'SAME 0-DRC GERBER · 4 JLCPCB SOLDER MASK FINISHES');
+
+  const specs = [
+    ['01 / 04', '经典阻焊绿', 'JLC CLASSIC GREEN · ENIG', '#0f6338'],
+    ['02 / 04', '嘉立创中国红', 'JLC SIGNAL RED · ENIG', '#b91c1c'],
+    ['03 / 04', '工业宝石蓝', 'JLC COBALT BLUE · ENIG', '#1d4ed8'],
+    ['04 / 04', '哑光曜石黑', 'MATTE OBSIDIAN BLACK · 24K ENIG', '#11151c'],
+  ];
+  const [num, title, sub, col] = specs[idx];
+  const slideIn = easeOut4(clamp(subU / 0.28));
+
+  ctx.save();
+  ctx.translate(lerp(-40, 0, slideIn), 0); ctx.globalAlpha = clamp(subU / 0.16);
+  ctx.fillStyle = col; ctx.font = '800 16px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText(num, 72, 134);
+  ctx.fillStyle = '#11151c'; ctx.font = '900 66px "Microsoft YaHei", sans-serif'; ctx.fillText(title, 70, 206);
+  ctx.fillStyle = '#526071'; ctx.font = '700 18px Consolas, monospace'; ctx.fillText(sub, 72, 254);
+  ctx.restore();
+
+  // Bottom 4 Swiss colorway indicator bars
+  specs.forEach(([n, t, s, c], i) => {
+    const bx = 64 + i * 220, by = 962, on = i === idx;
+    ctx.fillStyle = on ? c : 'rgba(17,21,28,0.14)'; ctx.fillRect(bx, by, 196, on ? 5 : 2);
+    ctx.fillStyle = on ? '#11151c' : '#94a3b8'; ctx.font = `${on?800:600} 15px "Microsoft YaHei", sans-serif`; ctx.textAlign = 'left'; ctx.fillText(t, bx, by + 26);
+  });
+}
+
+// ==================== SCENE 9 OVERLAY: OPEN-SOURCE PROOF BENTO + CLEAN SWISS FINALE ====================
+function drawScene9_Finale(tl) {
+  ctx.clearRect(0, 0, 1920, 1080);
+  drawSwissHeader(8, false, 'OPEN-SOURCE REPRODUCIBLE · #嘉立创EDA AI生态热身赛');
+
+  if (tl < 4.0) {
+    // 67.2..71.2s: Right-side clean Verifiable Open-Source Delivery Card while board orbits gently on left!
+    const u = easeOut4(clamp(tl / 0.60)) * clamp((3.95 - tl) / 0.45);
+    if (u > 0.01) {
+      ctx.save(); ctx.globalAlpha = u;
+      const rx = 1090, ry = 148, rw = 766, rh = 776;
+      ctx.shadowColor = 'rgba(17,24,39,0.10)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 14;
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 22); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = 'rgba(17,21,28,0.10)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = '#ff4f00'; ctx.font = '800 13.5px Consolas, monospace'; ctx.textAlign = 'left'; ctx.fillText('VERIFIABLE OPEN-SOURCE DELIVERY', rx + 40, ry + 50);
+      ctx.fillStyle = '#11151c'; ctx.font = '900 36px "Microsoft YaHei", sans-serif'; ctx.fillText('全套可打样与可复现交付包', rx + 40, ry + 98);
+
+      const rows = [
+        ['BREATH_555_Matrix_V2_Gerber.zip', '15 文件 · 60.0×35.0mm · Top/Bot G36 实心铺铜', '#00a86b'],
+        ['BOM.csv + PickAndPlace.csv', '57 器件完整立创编号 · 毫米级贴片坐标', '#1b6ef3'],
+        ['Schematic_Review.html', '官方 easyeda-schematic-review 0 P0 / 0 P1', '#00a86b'],
+        ['verify_matrix_v2.py', '4 项一键离线自动化验收案例 · 实跑 4/4 PASS', '#ff4f00'],
+        ['matrix_studio_v3.html', '零依赖浏览器实时 3D 交互展厅 + 一键重渲', '#7c3aed'],
+      ];
+      rows.forEach(([f, desc, col], i) => {
+        const y = ry + 158 + i * 112;
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.roundRect(rx + 36, y, rw - 72, 92, 14); ctx.fill();
+        ctx.fillStyle = col; ctx.fillRect(rx + 36, y + 18, 4.5, 56);
+        ctx.fillStyle = '#11151c'; ctx.font = '800 18px Consolas, monospace'; ctx.fillText(f, rx + 58, y + 36);
+        ctx.fillStyle = '#526071'; ctx.font = '600 14.5px "Microsoft YaHei", sans-serif'; ctx.fillText(desc, rx + 58, y + 66);
+      });
+      ctx.restore();
+    }
+  } else {
+    // 71.2..76.8s: Minimalist Apple/TE White-Studio Iconic Finale!
+    const a = easeOut3(clamp((tl - 4.15) / 0.70));
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#11151c'; ctx.font = '900 64px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillText('一句话需求，一块 0-DRC 实板。', 960, 142);
+    ctx.fillStyle = '#526071'; ctx.font = '600 18.5px "Cascadia Code", Consolas, "Microsoft YaHei", monospace';
+    ctx.fillText('BREATH-555 MATRIX V2  ·  60×35mm 24K ENIG  ·  57 PARTS  ·  580 TRACES  ·  71 VIAS  ·  0 DRC', 960, 194);
+    ctx.restore();
+  }
+}
+
+// ======================== 5. MASTER 76.80s (40 BARS @ 125 BPM) TIMELINE ENGINE ========================
+const studioBrand = document.getElementById('studio-brand');
+
+function renderFrame(t) {
+  t = clamp(t, 0, DURATION);
+  boardGroup.visible = false; studioFloor.visible = false; floorGrid.visible = false;
+  if (xrayPeelMesh) xrayPeelMesh.visible = false;
+  studioBrand.style.opacity = '0';
+  setBoardExplodeAmount(0);
+  if (sw1Slider) sw1Slider.position.x = 1.0;
+  if (rv1Knob) rv1Knob.rotation.z = THREE.MathUtils.degToRad(-35);
+  boardGroup.rotation.set(0, 0, 0); boardGroup.position.set(0, 0, 0);
+
+  // Default pristine bright silver-white studio lighting!
+  bgColor.setHex(0xedf0f4);
+  renderer.toneMappingExposure = 1.06;
+  scene.environmentIntensity = 0.96;
+  keyLight.intensity = 2.15; fillLight.intensity = 0.95; rimLight.intensity = 1.20; hemiLight.intensity = 0.92;
+  studioShadowMat.opacity = 0.24; floorGridMat.opacity = 0.22;
+  topBoardMat.envMapIntensity = 0.95;
+
+  // ==================== SCENE 1 (00.0..06.4s): WHITE-STUDIO PRODUCT DROP & PHYSICAL SWITCH-ON ====================
+  if (t < 6.4) {
+    applySolderMask('black');
+    boardGroup.visible = true; studioFloor.visible = true; floorGrid.visible = true;
+    camera.fov = 23; camera.updateProjectionMatrix();
+
+    // Animate SW1 physical slide switch clicking ON across 1.72..1.98s!
+    const swU = easeOut3(clamp((t - 1.72) / 0.26));
+    if (sw1Slider) sw1Slider.position.x = lerp(-1.05, 1.05, swU);
+    const ledP = t < 1.92 ? 0.0 : (0.15 + 0.85 * Math.pow(0.5 - 0.5 * Math.cos((t - 1.92) * 3.8), 1.4));
+    setLedPower(ledP, 1.15);
+
+    if (t < 4.55) {
+      // Swoop smoothly from orthographic architectural top-down flat-lay into dynamic 3/4 gallery hero!
+      const u = easeInOut(clamp(t / 4.55));
+      camera.position.set(lerp(0, -14, u), lerp(152, 54, u), lerp(14, 98, u));
+      camera.lookAt(0, -1.2, lerp(-2.2, 0, u));
+      boardGroup.rotation.set(lerp(0, 0.06, u), lerp(0, -0.22, u), 0);
+      boardGroup.position.set(0, 0, 0);
+    } else {
+      // Whip-slide board cleanly to RIGHT 55% while dark CLI terminal slides into LEFT!
+      const u = easeOut4(clamp((t - 4.55) / 0.70));
+      camera.position.set(lerp(-14, -4, u), lerp(52, 56, u), lerp(96, 118, u));
+      camera.lookAt(lerp(0, -16.5, u), -1.2, 0);
+      boardGroup.rotation.set(0.06, lerp(-0.22, -0.32, u), 0);
+    }
+    renderer.render(scene, camera);
+    drawScene1_Overlay(t);
+  }
+
+  // ==================== SCENE 2 (06.4..14.4s): APPLE BENTO SPEC & MULTI-SKILL ARCHITECTURE ====================
+  else if (t < 14.4) {
+    drawScene2_BentoSpec(t - 6.4);
+  }
+
+  // ==================== SCENE 3 (14.4..22.4s): EDITORIAL BRIGHT SCHEMATIC + OFFICIAL REVIEW AUDIT ====================
+  else if (t < 22.4) {
+    drawScene3_SchematicAudit(t - 14.4);
+  }
+
+  // ==================== SCENE 4 (22.4..34.4s): LIGHT BRAUN/TE DRAFTING TABLE SWARM PLACEMENT + REAL ROUTING ====================
+  else if (t < 34.4) {
+    drawScene4_DraftingCAD(t - 22.4);
+  }
+
+  // ==================== SCENE 5 (34.4..42.4s): INTERACTIVE WIPE-SLIDER REAL SELF-HEAL (DRC 6 -> 0) ====================
+  else if (t < 42.4) {
+    drawScene5_SurgicalSelfHeal(t - 34.4);
+  }
+
+  // ==================== SCENE 6 (42.4..50.4s): WHITE-STUDIO X-RAY PEEL + 5-STRATA ARCHITECTURAL DECONSTRUCTION ====================
+  else if (t < 50.4) {
+    const tl = t - 42.4;
+    applySolderMask('black');
+    boardGroup.visible = true; studioFloor.visible = true; floorGrid.visible = true;
+    camera.fov = 24; camera.updateProjectionMatrix();
+
+    if (tl < 2.8) {
+      // 6A (42.4..45.2s): 3D Horizontal X-Ray Peel Wipe exposing real 1016-DPI copper foil underneath obsidian mask!
+      const u = tl / 2.8;
+      if (xrayPeelMesh) {
+        xrayPeelMesh.visible = true;
+        // Sweep right across board (0 -> 1.1) exposing rose copper, then hold briefly!
+        xrayPeelMat.uniforms.uCut.value = lerp(-0.08, 1.08, easeInOut(clamp(u / 0.85)));
+      }
+      camera.position.set(lerp(-12, 8, easeInOut(u)), 68, lerp(88, 82, easeInOut(u)));
+      camera.lookAt(0, -1.0, 0);
+      boardGroup.rotation.set(0.05, lerp(-0.18, 0.12, easeInOut(u)), 0);
+      setLedPower(0.10, 1.0);
+      renderer.render(scene, camera);
+      drawScene6_Overlay(tl, 0);
+    } else {
+      // 6B (45.2..50.4s): 5-Strata Architectural Vertical Deconstruction in bright white studio + spring slam!
+      const u = (tl - 2.8) / 5.2;
+      let expAmt = 0;
+      if (u < 0.24)      expAmt = easeOut3(u / 0.24);
+      else if (u < 0.80) expAmt = 1.0;
+      else               expAmt = 1.0 - easeInOut((u - 0.80) / 0.20);
+      setBoardExplodeAmount(expAmt);
+      setLedPower(expAmt * 0.45 + (u > 0.94 ? clamp((u - 0.94)/0.06)*0.7 : 0), 1.15);
+
+      const ang = lerp(-0.48, -0.18, easeInOut(u));
+      const rad = lerp(158, 188, Math.sin(u * Math.PI));
+      camera.position.set(Math.sin(ang) * rad - 4, lerp(36, 44, Math.sin(u * Math.PI)), Math.cos(ang) * rad);
+      camera.lookAt(lerp(0, 15.0, expAmt), lerp(-1.0, 3.2, expAmt), 0);
+      boardGroup.rotation.set(0.08, 0.12, 0);
+      boardGroup.position.set(0, expAmt * 4.8, 0);
+      studioFloor.position.y = -2.2 - expAmt * 13.5;
+      floorGrid.position.y = -expAmt * 13.5;
+      topBoardMat.envMapIntensity = 0.55;
+      renderer.render(scene, camera);
+      studioFloor.position.y = -2.2; floorGrid.position.y = 0;
+      drawScene6_Overlay(tl, expAmt);
+    }
+  }
+
+  // ==================== SCENE 7 (50.4..60.8s): TRACKING MACRO -> RV1 KNOB TWIST LIVE SCOPE -> 180° WHITE-STUDIO FLIP ====================
+  else if (t < 60.8) {
+    const tl = t - 50.4;
+    applySolderMask('black');
+    boardGroup.visible = true; studioFloor.visible = true; floorGrid.visible = true;
+
+    if (tl < 3.2) {
+      // 7A (50.4..53.6s): Low-altitude tracking dolly along 24K gold rim past USB-C, PH2.0, SW1, TP4056, TLC555!
+      const u = tl / 3.2;
+      camera.fov = 21; camera.updateProjectionMatrix();
+      camera.position.set(lerp(-38, 12, easeInOut(u)), lerp(16, 20, u), lerp(48, 46, u));
+      camera.lookAt(lerp(-18, 4, easeInOut(u)), -0.3, lerp(2, -1, easeInOut(u)));
+      topBoardMat.envMapIntensity = 0.65;
+      setLedPower(0.18, 1.0);
+      renderer.render(scene, camera);
+      ctx.clearRect(0, 0, 1920, 1080);
+      drawSwissHeader(6, false, '21° TELEPHOTO STUDIO MACRO · 24K SATIN ENIG RIM');
+      drawSwissCaption('24K 缎面沉金包边 · 贴板低空掠过 USB-C、TP4056 与 TLC555。', '全器件 1:1 真实封装尺寸与激光字符刻印', false, 'left', 64, 982, true);
+    } else if (tl < 8.0) {
+      // 7B (53.6..58.4s): Smooth Gallery Dim -> RV1 Brass Knob rotates -> TE Instrument Scope + 4×2 Crimson Matrix Bloom!
+      const u = (tl - 3.2) / 4.8;
+      const dim = easeInOut(clamp(u / 0.14)) * clamp((1.0 - u) / 0.14);
+      bgColor.lerpColors(new THREE.Color(0xedf0f4), new THREE.Color(0x161a22), dim);
+      keyLight.intensity = lerp(2.15, 0.95, dim); fillLight.intensity = lerp(0.95, 0.45, dim); hemiLight.intensity = lerp(0.92, 0.35, dim);
+      scene.environmentIntensity = lerp(0.96, 0.58, dim);
+      floorGridMat.opacity = lerp(0.22, 0.04, dim);
+
+      camera.fov = 22; camera.updateProjectionMatrix();
+      camera.position.set(lerp(4, 15, easeInOut(u)), lerp(27, 23, easeInOut(u)), lerp(49, 44, easeInOut(u)));
+      camera.lookAt(lerp(6, 13, easeInOut(u)), -0.2, lerp(-1.2, 0.5, easeInOut(u)));
+      boardGroup.rotation.set(0.04, lerp(-0.14, 0.10, easeInOut(u)), 0);
+
+      const twistU = easeInOut(clamp((u - 0.12) / 0.68));
+      if (rv1Knob) rv1Knob.rotation.z = THREE.MathUtils.degToRad(lerp(-40, 220, twistU));
+      const rvOhmK = lerp(82.0, 18.0, twistU), freqHz = lerp(0.45, 1.40, twistU);
+      const phase = (u * 2.2 + twistU * twistU * 2.8) * Math.PI * 2.0;
+      const bVal = 0.05 + 0.95 * Math.pow(0.5 - 0.5 * Math.cos(phase), 1.45);
+      setLedPower(bVal, lerp(1.0, 2.05, dim));
+      topBoardMat.envMapIntensity = 0.65;
+      renderer.render(scene, camera);
+      drawTEOscilloscope(phase, bVal, freqHz, rvOhmK);
+    } else {
+      // 7C (58.4..60.8s): Weightless 180° Flip back in bright gallery white studio showing crisp forward Bottom silkscreen!
+      const u = (tl - 8.0) / 2.4;
+      camera.fov = 23; camera.updateProjectionMatrix();
+      camera.position.set(0, 52, 108); camera.lookAt(0, -1.0, 0);
+      const flipAngle = u < 0.34 ? easeInOut(u / 0.34) * Math.PI : (u < 0.74 ? Math.PI : Math.PI + easeInOut((u - 0.74) / 0.26) * Math.PI);
+      boardGroup.rotation.set(0.08, 0.10, flipAngle);
+      boardGroup.position.set(0, Math.sin(u * Math.PI) * 5.0, 0);
+      setLedPower(Math.max(0.0, Math.cos(flipAngle)) * 0.75, 1.0);
+      renderer.render(scene, camera);
+      ctx.clearRect(0, 0, 1920, 1080);
+      drawSwissHeader(6, false, 'BOTTOM SOLID GND PLANE · FORWARD SILKSCREEN');
+      drawSwissCaption('背面完整实心 GND 地平面 · 正向工程参数铭牌。', 'BREATH-555 MATRIX V2  ·  57 PARTS · 580 TRACES · 71 VIAS · 0-DRC', false, 'left', 64, 982);
+    }
+  }
+
+  // ==================== SCENE 8 (60.8..67.2s): 4-FINISH INDUSTRIAL COLORWAY PARADE (4-BEAT PUNCHY CUTS!) ====================
+  else if (t < 67.2) {
+    const tl = t - 60.8, seg = 1.6; // 1.6s = exact 3.33 beats per finish (4 x 1.6 = 6.4s)
+    const idx = Math.min(3, Math.floor(tl / seg)), subU = (tl - idx * seg) / seg;
+    const masks = ['green', 'red', 'blue', 'black'];
+    const tints = [0xeaf2ec, 0xf5eded, 0xebf0f7, 0xedf0f4];
+    bgColor.setHex(tints[idx]);
+    applySolderMask(masks[idx]);
+    boardGroup.visible = true; studioFloor.visible = true; floorGrid.visible = true;
+    camera.fov = 23; camera.updateProjectionMatrix();
+
+    // Dynamic punch-in zoom & alternate hero angles on each colorway cut!
+    const angles = [[-0.26, 0.08], [0.22, 0.10], [-0.18, 0.12], [0.14, 0.06]];
+    const [ay, ax] = angles[idx];
+    const zoomPop = lerp(114, 100, easeOut3(subU));
+    camera.position.set(lerp(8, 12, subU), 52, zoomPop);
+    camera.lookAt(-6.0, -1.0, 0);
+    boardGroup.rotation.set(ax, ay + lerp(-0.08, 0.08, subU), 0);
+    setLedPower(0.65 + 0.35 * Math.sin(subU * Math.PI), 1.15);
+    renderer.render(scene, camera);
+    drawScene8_Colorway(idx, subU);
+  }
+
+  // ==================== SCENE 9 (67.2..76.8s): OPEN-SOURCE DELIVERY PROOF + ICONIC WHITE-STUDIO FINALE ====================
+  else {
+    const tl = t - 67.2;
+    applySolderMask('black');
+    boardGroup.visible = true; studioFloor.visible = true; floorGrid.visible = true;
+    camera.fov = 23; camera.updateProjectionMatrix();
+
+    if (tl < 4.0) {
+      const u = tl / 4.0;
+      camera.position.set(lerp(18, 22, u), 54, 114);
+      camera.lookAt(14.5, -1.0, 0);
+      boardGroup.rotation.set(0.08, lerp(-0.26, -0.10, easeInOut(u)), 0);
+      setLedPower(0.25 + 0.75 * Math.pow(0.5 - 0.5 * Math.cos(u * Math.PI * 3.0), 1.4), 1.15);
+      renderer.render(scene, camera);
+      drawScene9_Finale(tl);
+    } else {
+      const u = (tl - 4.0) / 5.6;
+      camera.position.set(0, lerp(54, 48, easeInOut(u)), lerp(108, 114, easeInOut(u)));
+      camera.lookAt(0, -1.6, 0);
+      boardGroup.rotation.set(0.06, lerp(-0.14, 0.18, easeInOut(u)), 0);
+      const breath = 0.08 + 0.92 * Math.pow(0.5 - 0.5 * Math.cos(u * Math.PI * 3.5 + 0.5), 1.45);
+      setLedPower(breath, 1.25);
+      renderer.render(scene, camera);
+      drawScene9_Finale(tl);
+
+      const ba = easeOut3(clamp((tl - 4.35) / 0.65));
+      studioBrand.style.opacity = String(ba);
+      studioBrand.style.transform = `translateX(-50%) translateY(${lerp(18, 0, ba).toFixed(1)}px)`;
+    }
+  }
+}
+
+// ======================== 6. ASYNC PRELOAD & REAL MATRIX V2 SCENE ASSEMBLY ========================
+async function initAll() {
+  setLoad(20, 'Loading 60×35mm real Matrix V2 CAD & 1016-DPI Gerbers...');
+  const [cData, sData, tcImg, tmImg, tsImg, bcImg, bmImg, bsImg, drImg, sc1, sc2] = await Promise.all([
+    fetch('./video_assets/matrix_cinema_cad_data.json').then(r => r.json()),
+    fetch('./video_assets/sch_anim_data_v4.json').then(r => r.json()),
+    loadImage('./textures_matrix/top_copper.png'), loadImage('./textures_matrix/top_mask.png'), loadImage('./textures_matrix/top_silk.png'),
+    loadImage('./textures_matrix/bot_copper.png'), loadImage('./textures_matrix/bot_mask.png'), loadImage('./textures_matrix/bot_silk.png'),
+    loadImage('./textures_matrix/drill_mask.png'),
+    loadImage('./video_assets/sch_1_white_clean.png'), loadImage('./video_assets/sch_2_white_clean.png'),
+  ]);
+  cadData = cData; schV4 = sData; schWhite1 = sc1; schWhite2 = sc2;
+  setLoad(48, 'Baking White-Studio 1016-DPI PBR Maps & X-Ray Peel Shader...');
+
+  const tint = (img, r, g, b, a) => {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i] > 80) { d[i]=r; d[i+1]=g; d[i+2]=b; d[i+3]=Math.round((d[i]/255)*255*a); } else d[i+3]=0; }
+    x.putImageData(id, 0, 0); return c;
+  };
+  pourTopLightCanvas = tint(tcImg, 255, 90, 32, 0.72);
+  pourBotLightCanvas = tint(bcImg, 59, 130, 246, 0.72);
+  silkLightCanvas = tint(tsImg, 244, 248, 252, 0.95);
+
+  const W = cadData.boardW, H = cadData.boardH, T = cadData.boardT, R = cadData.cornerR;
+  innerRoot.position.set(-W / 2, -H / 2, T / 2);
+  rawTex = { tc: getGrayData(tcImg), tm: getGrayData(tmImg), ts: getGrayData(tsImg), bc: getGrayData(bcImg), bm: getGrayData(bmImg), bs: getGrayData(bsImg), dr: getGrayData(drImg) };
+
+  const shape = makeBoardShape(W, H, R, cadData.m3Holes);
+  const coreGeo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false, curveSegments: 32 }); coreGeo.translate(0, 0, -T);
+  coreMeshRef = new THREE.Mesh(coreGeo, MAT_GOLD_EDGE); coreMeshRef.castShadow = true; coreMeshRef.receiveShadow = true; innerRoot.add(coreMeshRef);
+  rimTrimGrp = addGoldPerimeterTrim(innerRoot, W, H, T, R);
+
+  topBoardMat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, bumpScale: 0.055, envMapIntensity: 0.95 });
+  botBoardMat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, bumpScale: 0.055, envMapIntensity: 0.95 });
+  for (const mk of ['green', 'red', 'blue', 'black']) applySolderMask(mk);
+
+  topFaceMesh = new THREE.Mesh(makeFaceGeo(shape, W, H, 0.012, false), topBoardMat); topFaceMesh.receiveShadow = true; innerRoot.add(topFaceMesh);
+  botFaceMesh = new THREE.Mesh(makeFaceGeo(shape, W, H, -T-0.012, true), botBoardMat); botFaceMesh.receiveShadow = true; innerRoot.add(botFaceMesh);
+
+  // Scene 6A X-Ray Peel Material revealing real 1016-DPI brushed copper right on top of the board!
+  const mkT = img => { const t = new THREE.Texture(img); t.needsUpdate = true; t.anisotropy = 8; return t; };
+  xrayPeelMat = new THREE.ShaderMaterial({
+    transparent: true, side: THREE.DoubleSide,
+    uniforms: { uCop: { value: mkT(tcImg) }, uMsk: { value: mkT(tmImg) }, uDrl: { value: mkT(drImg) }, uCut: { value: -0.1 } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `
+      uniform sampler2D uCop; uniform sampler2D uMsk; uniform sampler2D uDrl; uniform float uCut; varying vec2 vUv;
+      void main() {
+        float edge = smoothstep(uCut + 0.008, uCut - 0.008, vUv.x);
+        float beam = exp(-abs(vUv.x - uCut) * 260.0) * step(0.0, uCut) * step(uCut, 1.02);
+        if (edge < 0.01 && beam < 0.02) discard;
+        float c = texture2D(uCop, vUv).r, m = texture2D(uMsk, vUv).r, d = texture2D(uDrl, vUv).r;
+        float sheen = 0.88 + 0.22 * sin(vUv.x * 8.0 + vUv.y * 5.0);
+        vec3 col = c > 0.35 ? vec3(0.86, 0.44, 0.14) * sheen : vec3(0.14, 0.16, 0.19);
+        if (c > 0.35 && m > 0.35) col = vec3(0.98, 0.78, 0.26) * sheen;
+        if (d > 0.45) col = vec3(0.06, 0.08, 0.10);
+        col += vec3(1.0, 0.34, 0.04) * beam * 1.4;
+        gl_FragColor = vec4(col, clamp(edge * 0.98 + beam, 0.0, 1.0));
+      }
+    `
+  });
+  xrayPeelMesh = new THREE.Mesh(makeFaceGeo(shape, W, H, 0.028, false), xrayPeelMat);
+  xrayPeelMesh.visible = false; innerRoot.add(xrayPeelMesh);
+
+  expTopCopperMesh = new THREE.Mesh(makeFaceGeo(shape, W, H, 0, false), buildMetallicCopperFoilMaterial(tcImg, drImg, true));
+  expTopCopperMesh.visible = false; innerRoot.add(expTopCopperMesh);
+  expBotCopperMesh = new THREE.Mesh(makeFaceGeo(shape, W, H, 0, false), buildMetallicCopperFoilMaterial(bcImg, drImg, false));
+  expBotCopperMesh.visible = false; innerRoot.add(expBotCopperMesh);
+
+  const vGeo = new THREE.CylinderGeometry(0.10, 0.10, 1.0, 8); vGeo.rotateX(Math.PI / 2);
+  expViaPillarInst = new THREE.InstancedMesh(vGeo, new THREE.MeshStandardMaterial({ color: 0xdfa828, metalness: 0.88, roughness: 0.22, transparent: true, opacity: 0.72 }), cadData.vias.length);
+  expViaPillarInst.visible = false; innerRoot.add(expViaPillarInst);
+
+  const railPts = [];
+  for (const h of cadData.m3Holes) railPts.push(new THREE.Vector3(h.x, h.y, -11.5), new THREE.Vector3(h.x, h.y, 26.0));
+  expCornerRails = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(railPts),
+    new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.38 }));
+  expCornerRails.visible = false; innerRoot.add(expCornerRails);
+
+  for (const h of cadData.m3Holes) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(h.d/2, h.d/2, T+0.02, 32, 1, true), MAT_GOLD);
+    bar.rotation.x = Math.PI/2; bar.position.set(h.x, h.y, -T/2); innerRoot.add(bar);
+  }
+
+  setLoad(76, 'Assembling 57 High-Precision Matrix 3D Components...');
+  for (const c of cadData.components) {
+    const d = c.des;
+    if (d.startsWith('TP')) continue;
+    let mesh = null, liftH = 19.2, stagger = 0.12;
+    if (d === 'J1')      { mesh = buildUSB_C(c);          liftH = 24.4; stagger = 0.18; }
+    else if (d === 'J2') { mesh = buildPH20_Matrix();     liftH = 25.0; stagger = 0.18; }
+    else if (d === 'SW1'){ mesh = buildSW1_Matrix(c);     liftH = 24.4; stagger = 0.18; }
+    else if (d === 'RV1'){ mesh = buildTrimmer_Matrix(c); liftH = 25.4; stagger = 0.18; }
+    else if (/^[UQ]/.test(d)) { mesh = buildChip_Matrix(c); liftH = (d==='U1'||d==='U4') ? 21.6 : 20.6; stagger = 0.14; }
+    else if (d === 'LED1') { mesh = buildLed_Matrix(0xff2e22, false); chrgLed = mesh; liftH = 19.8; stagger = 0.12; }
+    else if (d === 'LED2') { mesh = buildLed_Matrix(0x1dff78, false); stdbyLed = mesh; liftH = 19.8; stagger = 0.12; }
+    else if (d.startsWith('LED')) { mesh = buildLed_Matrix(0xff1e14, true); breathingLEDs.push(mesh); liftH = 22.8; stagger = 0.16; }
+    else { mesh = buildPassive_Matrix(c); liftH = 18.4; stagger = 0.08; }
+
+    if (mesh) {
+      mesh.position.set(c.x, c.y, 0.015);
+      mesh.rotation.z = THREE.MathUtils.degToRad(c.rot);
+      innerRoot.add(mesh);
+      let guide = null, guideMat = null;
+      if (['J1','J2','SW1','RV1','U1','U4'].includes(d) || d.startsWith('LED')) {
+        const lgGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(c.x, c.y, 0.05), new THREE.Vector3(c.x, c.y, 1.0)]);
+        guideMat = new THREE.LineBasicMaterial({ color: d.startsWith('LED') ? 0xff4f00 : 0x475569, transparent: true, opacity: 0.0 });
+        guide = new THREE.Line(lgGeo, guideMat); guide.visible = false; innerRoot.add(guide);
+      }
+      expTierParts.push({ mesh, baseZ: 0.015, liftH, stagger, guide, guideMat, cx: c.x, cy: c.y });
+    }
+  }
+
+  matrixWashLight = new THREE.PointLight(0xff2a1e, 0, 38, 1.45);
+  matrixWashLight.position.set(48.9, 17.5, 4.2); innerRoot.add(matrixWashLight);
+
+  setLoad(100, 'Matrix Studio V3 Ready!');
+  document.getElementById('preloader').classList.add('done');
+
+  let curT = startT, playing = !isCapture, lastMs = performance.now();
+  const scrub = document.getElementById('scrub'), tLbl = document.getElementById('time-lbl'), btnPlay = document.getElementById('btn-play');
+  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+
+  window.seekVideo = sec => {
+    curT = clamp(sec, 0, DURATION); scrub.value = String(curT); tLbl.textContent = `${fmt(curT)} / 01:16`;
+    renderFrame(curT);
+  };
+  btnPlay.onclick = () => { playing = !playing; btnPlay.textContent = playing ? '⏸' : '▶'; lastMs = performance.now(); };
+  document.getElementById('btn-restart').onclick = () => { curT = 0; playing = true; btnPlay.textContent = '⏸'; lastMs = performance.now(); };
+  scrub.oninput = () => { playing = false; btnPlay.textContent = '▶'; window.seekVideo(parseFloat(scrub.value)); };
+  document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { window.seekVideo(parseFloat(b.dataset.jump)); playing = true; btnPlay.textContent = '⏸'; lastMs = performance.now(); });
+
+  window.__CINEMA_READY = true;
+  window.seekVideo(curT);
+
+  if (!isCapture) {
+    const tick = now => {
+      const dt = Math.min(0.05, (now - lastMs) / 1000); lastMs = now;
+      if (playing) {
+        curT += dt; if (curT > DURATION) curT = 0;
+        scrub.value = String(curT); tLbl.textContent = `${fmt(curT)} / 01:16`;
+        renderFrame(curT);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+}
+
+initAll().catch(err => { console.error(err); window.__CINEMA_ERROR = String(err); });
+</script>
+</body>
+</html>
