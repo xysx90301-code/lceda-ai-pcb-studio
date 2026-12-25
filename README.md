@@ -22,12 +22,46 @@
   &nbsp;·&nbsp;
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html"><b>🎬 Studio V3 白棚 9 幕交互展厅</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><b>📺 76.8s 1080p 成片</b></a>
+  <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4"><b>▶ 76.8s 1080p 成片在线播放</b></a>
+  &nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><b>📜 v2.0.0 更新日志</b></a>
 </p>
 
-<img src="docs/images/Cover_Studio_V3_16x9.png" alt="LCEDA AI PCB Studio 工业白棚主图" width="96%" />
+<a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4">
+  <img src="docs/images/Cover_Studio_V3_16x9.png" alt="LCEDA AI PCB Studio 工业白棚主图（点击观看 76.8s 1080p 演示成片）" width="94%" />
+</a>
+
+<p><sub>▲ 点击封面直接观看 76.8s 工业白棚 1080p 成片（原创 125 BPM Python DSP 无版权配乐 · 托管于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保证主分支秒级安装）</sub></p>
 
 </div>
+
+<details>
+<summary><b>🎬 展开完整 9 幕工业白棚演示视频章节时间轴（00:00 – 01:16.8 · 1080p 30fps）</b></summary>
+
+| 时段 | 幕次内容 | 核心可核验镜头 |
+| :--- | :--- | :--- |
+| `00:00 – 00:06` | **实板物理拨动 SW1 开机** | 俯拍 60×35mm 实板通电 → 左滑终端握手 `lceda-pro` CLI |
+| `00:06 – 00:14` | **Bento 多 Skill 规格墙** | 展示 Phase 0 门禁、10 大 AI 反例零容忍与板卡参数 |
+| `00:14 – 00:22` | **双页规范原理图联审** | 白底双页原理图矢量生长 + 23 枚网络标签 + 官方审查 `0 P0 / 0 P1` |
+| `00:22 – 00:34` | **亮白制图桌磁力摆件与并发走线** | 57 器件对齐（19 阻容齐平、4×2 灯阵 4.80mm 等距）与 580 条走线实时布通 |
+| `00:34 – 00:42` | **异常自愈高潮：橙色滑窗 DRC 6 → 0** | 真实 `J1` Type-C 槽孔冲突自动避让重铺 + 四步重启回读信任链 |
+| `00:42 – 00:50` | **3D X 光铜箔剥层与白棚五层解构** | 1016-DPI 实板阻焊、蚀刻铜箔、FR-4 + 71 金过孔柱、底层 GND 铺铜 |
+| `00:50 – 01:00` | **RV1 旋钮实时调频 + 示波器 + 180° 翻背** | TLC555C 三角波频率动态响应 + 4×2 呼吸灯阵实时联动 |
+| `01:00 – 01:07` | **四色工艺卡拍快切** | 哑光黑 / 嘉立创绿 / 工业红 / 冰川白阻焊切换 |
+| `01:07 – 01:16` | **开源交付墙与白棚终幕** | Gerber / BOM / PnP / 开源复现命令与 `#嘉立创EDA AI生态热身赛` 双标收尾 |
+
+</details>
+
+---
+
+## 🎯 别听我吹，直接 10 秒点开在线实测（免安装 / 免配置）
+
+- **场景 1 · 官方 DRC 报 0，但 `CAN_H / CAN_L` 差了 1.06 mm，怎么 3 秒钟找到它？**  
+  直接点开 [**4 层 STM32H723 雷达板在线 3D 审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_fk723_4layer.html)：把底部 **「层爆炸」滑块拉到 75%** 查看真实的 `In1` GND 与 `In2` 3V3 内电铜皮，再点右侧 **`P1 · DIFF_PAIR_SKEW`** 卡片——**3D 镜头会自动飞抵 `(79.0, 65.4) mm` 并点亮脉冲橙色定位针**。
+- **场景 2 · 5V 走线到底能不能扛 1.5A？贴片焊接时怎么防漏焊？**  
+  在同一审板台切到 **「IPC-2152 电源」** 页签，实测 5V 最小线宽 `0.813 mm`（载流 `2.79 A` @ ΔT=20°C）、3V3 `0.508 mm`（`1.99 A`）一目了然；切到 **「交互 iBOM」** 搜索任意位号并勾选焊接进度，3D 绿针同步飞到对应焊盘！
+- **场景 3 · 想看 2 层板真实 `DRC 6 → 0` 自愈与 60×35mm 工业白棚演示？**  
+  点开 [**Studio V3 交互展厅**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html) 或 [**Matrix V2 通用审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_matrix_v2.html)，自由拖动时间轴、切换四色阻焊与 3D 元件显示。
 
 ---
 
@@ -135,9 +169,25 @@ python tools/physics_audit.py --case cases/03_fk723_radar_4layer --budget 5V=1.5
 python tools/studio_server.py
 ```
 
-### 4. 挂载为 AI Agent Skill
+### 4. 一键挂载为 AI Agent Skill（任选一种）
 
-将 [`skills/lceda-ai-pcb-studio/`](skills/lceda-ai-pcb-studio/) 复制到您所用 Agent 宿主的 Skills 目录（支持 Google Antigravity、OpenAI Codex、Claude Code、Trae、WorkBuddy 等）即可直接启用全套 Phase 0–4 绘板与审板门禁。
+**方式 A：`npx skills` 跨宿主一键安装（支持 Claude Code / Codex / Cursor / Windsurf / Trae）**
+
+```bash
+npx skills add xysx90301-code/lceda-ai-pcb-studio
+```
+
+**方式 B：Windows PowerShell 一键安装（免 Node，默认装入 `~/.agents/skills`，支持 `$env:LCEDA_STUDIO_TARGET="codex"|"claude"|"local"`）**
+
+```powershell
+irm https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/main/scripts/install.ps1 | iex
+```
+
+**方式 C：macOS / Linux 一键安装**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/main/scripts/install.sh | bash
+```
 
 ---
 
