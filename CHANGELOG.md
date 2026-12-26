@@ -2,6 +2,20 @@
 
 All notable changes to **LCEDA AI PCB Studio** are documented here.
 
+## [v2.2.0] — 2026-12-26
+
+### Added & Fixed
+- **Mechanical Courtyard Collision P0 Gate (`COURTYARD_OVERLAP`) in `tools/physics_audit.py`**:
+  - Added full `.epcb2` `POLY`/`FILL` path parser (`L`/`M`/`ARC`/`CARC`/`R`/`CIRCLE`) extracting real embedded Layer-48 physical component bodies and Layer-3 silkscreen outlines from every footprint.
+  - Added 2-tier same-side mechanical clearance checker: **P0 blocking `COURTYARD_OVERLAP`** when physical component bodies overlap `> 0.25 mm`, and **P1 `SILK_COURTYARD_OVERLAP`** for silkscreen outline grazes; upgraded `tools/verify_cases.py` to **11/11 deterministic negative controls** (`Fault 11: COURTYARD_OVERLAP`).
+- **Case 0 (`PD100W_SmartPower_6L`) V2 Complete Mechanical, Layout, Routing & Silkscreen Overhaul**:
+  - Eliminated every V1 mechanical courtyard collision uncovered by visual review (`D1↔ENC1`, `ENC1↔Q1`, `C2↔C3`, `J2↔RS2`, `C14↔R12`, `C16↔R33`, `R24↔U3`): relocated `D1` south of `J1` (`17 mm` clear of `ENC1`), re-aligned symmetrical `Q1/Q2 – L1 – Q3/Q4` power bridge, and re-architected all 60 bottom passives into **100% uniform `0°` horizontal grid rows** with dedicated `1.7 mm` silkscreen aisles (`tightest clearance >= +0.47 mm`).
+  - Re-routed natively with SuperSO8 polygon thermal pad keepouts (`4.65 × 4.75 mm`) and `ENC1` mechanical shaft keepouts to **official strict PCB DRC = 0 (`passed: true`, independent reopen verified)**: `347` standardized `0.30/0.60 mm` vias, `16` rebuilt solid 6-layer pours, `0 P0`, `0` courtyard overlaps, `0` non-45°, `0` component passthroughs, `0` inner-plane signal contamination, P1 warnings reduced from `16 → 9`, and tighter differential/Kelvin length matching (`INA_SP/N = 0.100 mm`, `SNS1P/N = 0.121 mm`, `USB_DP/DM = 0.122 mm`).
+  - Placed **95/95 uniform `0°` non-overlapping silkscreen designators** (`alignMode=5`, pad/courtyard/text collision-free) and fixed JLCEDA Pro Layer-4 auto-mirror double-inversion (`mirror: false`) verified via 1016-DPI bottom-view Gerber rasterization.
+- **3D Studio & Documentation Refinement**:
+  - Updated `tools/build_3d_studio.py` KPI card (`外框碰撞 / 阻容穿线`) and rebuilt `studio/review_pd100w_6l.html`.
+  - Refined repository title, GitHub About description, and `README.md` structure following top community open-source hardware engineering conventions.
+
 ## [v2.1.0] — 2026-12-26
 
 ### Added

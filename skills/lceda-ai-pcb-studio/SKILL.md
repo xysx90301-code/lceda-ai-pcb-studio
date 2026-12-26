@@ -60,6 +60,7 @@ Reject and rework any of the following defects even if official DRC reports 0 er
 8. **Redundant GND traces drawn over poured GND**, or traces slicing copper pours into narrow necks/islands.
 9. **Insufficient `PWR ↔ GND` clearance:** Enforce `≥ 0.30 mm` (`≤ 15 V`) or `≥ 0.50 mm` (`> 15 V`) instead of relying on global `0.15 mm` minimum.
 10. **Unrebuilt empty copper outlines** (missing `G36*` solid fills in Gerber) or unreadable/pad-overlapping silkscreen.
+11. **Mechanical body / courtyard collisions (`COURTYARD_OVERLAP`)**: Checking only pad-to-pad clearance misses physical body crashes (e.g., an SMB TVS crashing into an EC11 rotary encoder metal housing). Always audit full `(Layer 48 physical body ∪ Layer 3 silkscreen ∪ pads)` courtyards with `≥ 0.60 mm` same-layer air gap, align passive rows cleanly on uniform `0°` orientation, and verify zero text-on-pad / text-on-body silkscreen overlap via zoomed-in PNG inspection.
 
 ## 2. Standardized Trace Widths, Vias & JLCPCB Economy Bounds
 
@@ -86,16 +87,19 @@ Reject and rework any of the following defects even if official DRC reports 0 er
 Run the included verification and 3D visualization tools directly from repository root:
 
 ```bash
-# Audit any board case directory (.eprj3 + Gerber ZIP + BOM/PnP) with tri-state output
-python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
+# Audit any board case directory (2L/4L/6L .eprj3 + Gerber ZIP + BOM/PnP) with tri-state output
+python tools/eprj3_audit.py --case cases/00_pd100w_smartpower_6l --expect-layers 6 --strict
 
-# Rasterize any RS-274X Gerber ZIP into 7 real 1016-DPI PBR textures
-python tools/gerber_to_pbr.py --gerber cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Gerber.zip --out tmp/pbr_out
+# Run native .epcb2 physical, IPC-2152 & mechanical courtyard collision audit (+ 2D SVG map)
+python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --svg tmp/diag.svg --strict
 
-# Execute all 5 regression & fault-injection test cases
+# Generate single-file interactive WebGL 3D PBR + 4-inner-plane explosion + iBOM Studio HTML
+python tools/build_3d_studio.py --case cases/00_pd100w_smartpower_6l --out tmp/review_3d.html
+
+# Execute all 7 regression & 11-fault negative-control test cases
 python tools/verify_cases.py --case all
 
-# Launch interactive 3D PBR Studio V3 & Phase 0 HTML preview hub
+# Launch interactive local 3D PBR Studio hub
 python tools/studio_server.py
 ```
 

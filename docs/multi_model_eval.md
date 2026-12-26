@@ -2,11 +2,11 @@
 
 > 遵循 **#嘉立创EDA AI生态热身赛** 官方计数规则：使用同一作品规范与同一组测试任务验证不同模型厂商；**仅统计实测通过的厂商，未实测厂商一律如实标注 `UNMEASURED`**。
 
-## 1. 实测兼容总表（截至 2026-12-25）
+## 1. 实测兼容总表（截至 2026-12-26）
 
 | 厂商 | 模型名称与版本 | 接入宿主 | 实测任务范围 | 自动化复核结果 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :---: |
-| **Google** | Gemini（Gemini Neon / Antigravity） | Google Antigravity | Case 1（`BREATH_555_MATRIX_V2` 全流程 CLI + DRC `6→0` + Studio V3）、Case 2（`BREATH_555_V1`）、Case 3–6 工具链与物理/故障守卫 | 真实 `.eprj3` + Gerber 审计全部 `PASS`；官方原理图审查 0 P0/0 P1；6/6 自动化验收集与 10/10 故障守卫 `PASS` | **PASS** |
+| **Google** | Gemini（Gemini Neon / Antigravity） | Google Antigravity | Case 0（6 层 `PD100W_SmartPower_6L` 全流程 0-DRC + V2 零碰撞规整布局与统一丝印）、Case 1（`BREATH_555_MATRIX_V2` DRC `6→0` + Studio V3）、Case 2（`BREATH_555_V1`）、Case 3–6 工具链与物理/故障守卫 | 真实 6L + 2L `.eprj3` + Gerber + 物理深审全部 `PASS`；官方原理图审查 0 P0/0 P1；7/7 自动化验收集与 11/11 故障守卫 `PASS` | **PASS** |
 | **OpenAI** | Codex（GPT-6.3） | OpenAI Codex CLI / IDE | Case 1 Matrix Phase 0 HTML 交互预审（`BREATH_555_Grid_Preview.html`）、矩阵板初版布局迭代与离线验板脚本兼容验证 | Phase 0 HTML 预审与离线验证链路实测通过；`skills/lceda-ai-pcb-studio/SKILL.md` 与 `AGENTS.md` 双端同步无语法差异 | **PASS**（Phase 0 与离线验证通过；全自动 CLI 终版由 Gemini 完成，后续将补跑完整单端端到端复测） |
 | **Anthropic** | Claude（待指定版本） | Claude Code | 同套 Case 1–5 标准任务卡 | 尚未在本机跑完端到端实测 | **UNMEASURED** |
 | **DeepSeek** | DeepSeek-V3 / R1（待指定版本） | OpenAI-Compatible API / Agent | 同套 Case 1–5 标准任务卡 | 尚未在本机跑完端到端实测 | **UNMEASURED** |

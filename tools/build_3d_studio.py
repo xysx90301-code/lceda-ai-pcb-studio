@@ -568,7 +568,7 @@ function renderSidebar() {
       <div class="kpi-grid">
         <div class="kpi"><div class="k">综合裁决</div><div class="v ${verdictCls}">${ph.verdict}</div></div>
         <div class="kpi"><div class="k">P0 阻断 / P1 警告</div><div class="v ${s.p0_blocking ? 'fail' : (s.p1_warnings ? 'warn' : 'pass')}">${s.p0_blocking} / ${s.p1_warnings}</div></div>
-        <div class="kpi"><div class="k">盘中孔 / 阻容穿线</div><div class="v pass">${s.via_in_pad_count} / ${s.passthrough_count}</div></div>
+        <div class="kpi"><div class="k">外框碰撞 / 阻容穿线</div><div class="v ${(s.courtyard_overlap_count || s.passthrough_count) ? 'fail' : 'pass'}">${s.courtyard_overlap_count || 0} / ${s.passthrough_count}</div></div>
         <div class="kpi"><div class="k">非45°线 / 内层违例</div><div class="v pass">${s.non45_count} / ${s.inner_plane_signal_count}</div></div>
       </div>
       <div class="sec-h">点击条目 3D 飞镜精确定位（共 ${ph.findings.length} 条）</div>

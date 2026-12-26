@@ -1,12 +1,12 @@
-"""LCEDA AI PCB Studio — 7-Case Automated Verification & 10-Fault Negative-Control Suite.
+"""LCEDA AI PCB Studio — 7-Case Automated Verification & 11-Fault Negative-Control Suite.
 
 Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling):
-  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply (95 comps, 349 vias, DRC 681->0, 4 inner planes)
+  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply (95 comps, 347 vias, DRC 681->0, 0 courtyard overlap, 4 inner planes)
   Case 1 (matrix_v2)    : 2-layer 60x35mm BREATH-555 Matrix V2 (.eprj3 + Gerber + BOM + PnP + DRC 6->0 + 1016-DPI PBR)
   Case 2 (ring_v1)      : 2-layer 52x45mm BREATH-555 Ring V1 (.eprj3 + Gerber + BOM + PnP + Phase 0 HTML)
   Case 3 (fault_guard)  : 5 CAM & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate)
   Case 4 (gerber_pbr)   : Live RS-274X Gerber -> 7-layer 1016-DPI PBR rasterization end-to-end verification
-  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 5 injected physics faults (10/10 total guards) + SVG
+  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 6 injected physics/courtyard faults (11/11 total guards) + SVG
   Case 6 (studio_gen)   : Live universal any-board 3D PBR + iBOM + click-to-fly error pin HTML generator smoke test
 
 Usage:
@@ -54,7 +54,7 @@ def case_pd100w_6l() -> bool:
         "Gerber_InnerLayer4.G4",
     ):
         assert g36.get(req_layer, 0) >= 1, f"Missing G36* solid pour on {req_layer}: {g36}"
-    assert report["gerber"]["drill_hits"].get("Drill_PTH_Through_Via.DRL") == 349, report["gerber"]["drill_hits"]
+    assert report["gerber"]["drill_hits"].get("Drill_PTH_Through_Via.DRL") == 347, report["gerber"]["drill_hits"]
     assert report["pnp"]["rows"] == 95, report["pnp"]
 
     epcb2 = case_dir / "project" / "pcb" / "PCB1.epcb2"
@@ -62,8 +62,9 @@ def case_pd100w_6l() -> bool:
     phys = run_physics_audit(board)
     s = phys["summary"]
     assert phys["verdict"] == "PASS" and s["p0_blocking"] == 0, phys
-    assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 349, s
+    assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 347, s
     assert s["non45_count"] == 0 and s["passthrough_count"] == 0 and s["inner_plane_signal_count"] == 0, s
+    assert s.get("courtyard_overlap_count", 0) == 0, s
     assert len(phys["differential_pairs"]) == 3, phys["differential_pairs"]
     for dp in phys["differential_pairs"]:
         assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.50, dp
@@ -81,8 +82,8 @@ def case_pd100w_6l() -> bool:
     skews = ", ".join(f"{dp['pair'].split('/')[0].strip()}={dp['skew_mm']}mm" for dp in phys["differential_pairs"])
     print(
         f"[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L .eprj3 + Gerber (G36 GTL={g36['Gerber_TopLayer.GTL']}/GBL={g36['Gerber_BottomLayer.GBL']}/"
-        f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=349), "
-        f"95 comps, 0 P0 / 0 non45 / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
+        f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=347), "
+        f"95 comps, 0 P0 / 0 courtyard_overlap / 0 non45 / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
     )
     return True
 
@@ -282,14 +283,23 @@ def case_physics_guard() -> bool:
     r5 = run_physics_audit(b5)
     assert any(f["code"] == "DIFF_PAIR_SKEW" and "USB_DP" in f["net"] for f in r5["findings"]), r5
 
+    # Physics Fault 6: Same-layer mechanical body collision (e.g., TVS body crashing into encoder housing)
+    b6 = copy.deepcopy(m2_board)
+    c_a, c_b = b6["components"][0], b6["components"][1]
+    c_b["layer"] = c_a["layer"]
+    ca = c_a["courtyard"]
+    c_b["courtyard"] = [ca[0] + 0.1, ca[1] + 0.5, ca[2] + 0.1, ca[3] + 0.5]
+    r6 = run_physics_audit(b6)
+    assert r6["verdict"] == "FAIL" and any(f["code"] == "COURTYARD_OVERLAP" for f in r6["findings"]), r6
+
     with tempfile.TemporaryDirectory(prefix="lceda_svg_") as td:
         svg_p = Path(td) / "diag.svg"
         render_diagnostic_svg(m2_board, m2_audit, svg_p)
         assert svg_p.is_file() and "<svg" in svg_p.read_text(encoding="utf-8")
 
     print(
-        "[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 5/5 injected physics faults caught "
-        "(IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew) + SVG diagnostic verified."
+        "[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 6/6 injected physics faults caught "
+        "(IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew, mechanical courtyard overlap) + SVG verified."
     )
     return True
 

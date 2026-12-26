@@ -59,9 +59,59 @@ def _segments_intersect(a1: tuple[float, float], a2: tuple[float, float], b1: tu
     return False
 
 
+def _parse_poly_path_mm(path: Any) -> list[tuple[float, float]]:
+    """Extract (x, y) vertices in mm from EasyEDA Pro POLY/FILL path arrays without misreading arc angles."""
+    if not isinstance(path, list) or len(path) < 2:
+        return []
+    pts: list[tuple[float, float]] = []
+    i = 0
+    if isinstance(path[0], (int, float)) and isinstance(path[1], (int, float)):
+        pts.append((float(path[0]) * MIL_TO_MM, float(path[1]) * MIL_TO_MM))
+        i = 2
+    cmd = "L"
+    while i < len(path):
+        el = path[i]
+        if isinstance(el, str):
+            cmd = el.upper()
+            i += 1
+            continue
+        if cmd in ("L", "M"):
+            if i + 1 < len(path) and isinstance(path[i + 1], (int, float)):
+                pts.append((float(path[i]) * MIL_TO_MM, float(path[i + 1]) * MIL_TO_MM))
+                i += 2
+            else:
+                i += 1
+        elif cmd in ("ARC", "CARC"):
+            if i + 2 < len(path) and isinstance(path[i + 1], (int, float)) and isinstance(path[i + 2], (int, float)):
+                pts.append((float(path[i + 1]) * MIL_TO_MM, float(path[i + 2]) * MIL_TO_MM))
+                i += 3
+            else:
+                i += 1
+        elif cmd == "R":
+            if i + 3 < len(path) and all(isinstance(path[i + k], (int, float)) for k in range(4)):
+                x, y = float(path[i]) * MIL_TO_MM, float(path[i + 1]) * MIL_TO_MM
+                w, h = float(path[i + 2]) * MIL_TO_MM, float(path[i + 3]) * MIL_TO_MM
+                pts.extend([(x, y), (x + w, y), (x + w, y - h), (x, y - h)])
+                i += 6
+            else:
+                i += 1
+        elif cmd == "CIRCLE":
+            if i + 2 < len(path) and all(isinstance(path[i + k], (int, float)) for k in range(3)):
+                cx, cy, r = float(path[i]) * MIL_TO_MM, float(path[i + 1]) * MIL_TO_MM, float(path[i + 2]) * MIL_TO_MM
+                pts.extend([(cx - r, cy - r), (cx + r, cy + r)])
+                i += 3
+            else:
+                i += 1
+        else:
+            i += 1
+    return pts
+
+
 def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
     """Parse multi-section EasyEDA Pro .epcb2 into normalized millimeter geometry."""
     footprints: dict[str, dict[str, dict[str, Any]]] = {}
+    footprint_bodies: dict[str, dict[str, list[tuple[float, float]]]] = {}
+    footprint_silks: dict[str, dict[str, list[tuple[float, float]]]] = {}
     pcb_records: dict[tuple[str, str], dict[str, Any]] = {}
 
     cur_doc_type: str | None = None
@@ -89,6 +139,8 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
                 cur_doc_uuid = str(jd.get("uuid", ""))
                 if cur_doc_type == "FOOTPRINT" and cur_doc_uuid:
                     footprints.setdefault(cur_doc_uuid, {})
+                    footprint_bodies.setdefault(cur_doc_uuid, {})
+                    footprint_silks.setdefault(cur_doc_uuid, {})
                 continue
 
             if cur_doc_type == "FOOTPRINT" and cur_doc_uuid:
@@ -100,6 +152,23 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
                             pass
                     else:
                         footprints[cur_doc_uuid].pop(rid, None)
+                elif rtype in ("POLY", "FILL"):
+                    if payload:
+                        try:
+                            jv = json.loads(payload)
+                            lid = int(jv.get("layerId", 0) or 0)
+                            if lid in (3, 48):
+                                pts = _parse_poly_path_mm(jv.get("path"))
+                                if pts:
+                                    if lid == 48:
+                                        footprint_bodies[cur_doc_uuid][f"{rtype}:{rid}"] = pts
+                                    else:
+                                        footprint_silks[cur_doc_uuid][f"{rtype}:{rid}"] = pts
+                        except Exception:
+                            pass
+                    else:
+                        footprint_bodies[cur_doc_uuid].pop(f"{rtype}:{rid}", None)
+                        footprint_silks[cur_doc_uuid].pop(f"{rtype}:{rid}", None)
             elif cur_doc_type == "PCB":
                 if payload:
                     try:
@@ -195,14 +264,34 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
             comp_pads.append(pad_obj)
             all_pads.append(pad_obj)
 
-        if comp_pads:
-            min_x = min(p["x"] - p["w"] * 0.5 for p in comp_pads)
-            max_x = max(p["x"] + p["w"] * 0.5 for p in comp_pads)
-            min_y = min(p["y"] - p["h"] * 0.5 for p in comp_pads)
-            max_y = max(p["y"] + p["h"] * 0.5 for p in comp_pads)
+        body_xs: list[float] = []
+        body_ys: list[float] = []
+        for p in comp_pads:
+            body_xs.extend([p["x"] - p["w"] * 0.5, p["x"] + p["w"] * 0.5])
+            body_ys.extend([p["y"] - p["h"] * 0.5, p["y"] + p["h"] * 0.5])
+        for pts in footprint_bodies.get(fp_uuid, {}).values():
+            for lx, ly in pts:
+                lxm = lx * mirror
+                body_xs.append(cx_mm + lxm * ca - ly * sa)
+                body_ys.append(cy_mm + lxm * sa + ly * ca)
+
+        silk_xs, silk_ys = list(body_xs), list(body_ys)
+        for pts in footprint_silks.get(fp_uuid, {}).values():
+            for lx, ly in pts:
+                lxm = lx * mirror
+                silk_xs.append(cx_mm + lxm * ca - ly * sa)
+                silk_ys.append(cy_mm + lxm * sa + ly * ca)
+
+        if body_xs and body_ys:
+            min_x, max_x = min(body_xs), max(body_xs)
+            min_y, max_y = min(body_ys), max(body_ys)
             bw, bh = max(1.2, max_x - min_x), max(1.2, max_y - min_y)
+            courtyard = [round(min_x, 3), round(max_x, 3), round(min_y, 3), round(max_y, 3)]
+            silk_box = [round(min(silk_xs), 3), round(max(silk_xs), 3), round(min(silk_ys), 3), round(max(silk_ys), 3)]
         else:
             bw, bh = 2.0, 1.4
+            courtyard = [round(cx_mm - 1.0, 3), round(cx_mm + 1.0, 3), round(cy_mm - 0.7, 3), round(cy_mm + 0.7, 3)]
+            silk_box = list(courtyard)
 
         components.append({
             "id": cid,
@@ -215,6 +304,8 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
             "layer": layer_id,
             "w": round(bw, 3),
             "h": round(bh, 3),
+            "courtyard": courtyard,
+            "silk_box": silk_box,
             "pads": comp_pads,
         })
 
@@ -585,6 +676,57 @@ def run_physics_audit(
                 })
             diff_pairs.append({"pair": f"{net} / {partner}", "len_p_mm": lp, "len_n_mm": ln, "skew_mm": skew, "status": pair_status})
 
+    # 8. Same-layer mechanical body collision (P0: Layer 48 + PAD overlap > 0.25mm) & silkscreen box graze (P1)
+    courtyard_overlap_count = 0
+    silk_overlap_count = 0
+    for i in range(len(components)):
+        a = components[i]
+        ca = a.get("courtyard")
+        sa = a.get("silk_box") or ca
+        if not ca or len(ca) != 4:
+            continue
+        for j in range(i + 1, len(components)):
+            b = components[j]
+            if a["layer"] != b["layer"]:
+                continue
+            cb = b.get("courtyard")
+            sb = b.get("silk_box") or cb
+            if not cb or len(cb) != 4:
+                continue
+            ox = min(ca[1], cb[1]) - max(ca[0], cb[0])
+            oy = min(ca[3], cb[3]) - max(ca[2], cb[2])
+            if ox > 0.25 and oy > 0.25:
+                courtyard_overlap_count += 1
+                mx = round((max(ca[0], cb[0]) + min(ca[1], cb[1])) * 0.5, 2)
+                my = round((max(ca[2], cb[2]) + min(ca[3], cb[3])) * 0.5, 2)
+                findings.append({
+                    "severity": "P0",
+                    "code": "COURTYARD_OVERLAP",
+                    "net": f"{a['des']}/{b['des']}",
+                    "designator": a["des"],
+                    "layer": a["layer"],
+                    "x": mx,
+                    "y": my,
+                    "message": f"Mechanical body collision between {a['des']} and {b['des']} on L{a['layer']} (overlap {ox:.2f}x{oy:.2f}mm)",
+                })
+            elif sb and len(sb) == 4:
+                sox = min(sa[1], sb[1]) - max(sa[0], sb[0])
+                soy = min(sa[3], sb[3]) - max(sa[2], sb[2])
+                if sox > 0.25 and soy > 0.25:
+                    silk_overlap_count += 1
+                    mx = round((max(sa[0], sb[0]) + min(sa[1], sb[1])) * 0.5, 2)
+                    my = round((max(sa[2], sb[2]) + min(sa[3], sb[3])) * 0.5, 2)
+                    findings.append({
+                        "severity": "P1",
+                        "code": "SILK_COURTYARD_OVERLAP",
+                        "net": f"{a['des']}/{b['des']}",
+                        "designator": a["des"],
+                        "layer": a["layer"],
+                        "x": mx,
+                        "y": my,
+                        "message": f"Silkscreen outline overlap between {a['des']} and {b['des']} on L{a['layer']} ({sox:.2f}x{soy:.2f}mm)",
+                    })
+
     p0_cnt = sum(1 for f in findings if f["severity"] == "P0")
     p1_cnt = sum(1 for f in findings if f["severity"] == "P1")
     verdict = "FAIL" if p0_cnt > 0 else "PASS"
@@ -605,6 +747,7 @@ def run_physics_audit(
             "via_in_pad_exempt_6l": allow_vip,
             "passthrough_count": passthrough_count,
             "inner_plane_signal_count": inner_signal_count,
+            "courtyard_overlap_count": courtyard_overlap_count,
         },
         "power_rails_ipc2152": power_report,
         "differential_pairs": diff_pairs,
