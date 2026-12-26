@@ -2,6 +2,20 @@
 
 All notable changes to **LCEDA AI PCB Studio** are documented here.
 
+## [v2.1.0] — 2026-12-26
+
+### Added
+- **Flagship 6-Layer 100W USB-C PD 3.1 Smart Power Supply (`Case 0: cases/00_pd100w_smartpower_6l/`)**:
+  - Complete end-to-end 6-layer `70.0 × 50.0 mm` ENIG engineering package (`STM32G431CBU6` native UCPD + `SC8815QDER` 4-MOSFET synchronous buck-boost + `INA226AIDGSR` 4-wire Kelvin metrology + `TPS54302` / `ME6211` aux rails + `SMBJ28A` / `USBLC6-2SC6` protection): 95 components (34 live-verified LCSC C-codes), 61 nets, 346 pins, 3-sheet A4 schematic (official SCH DRC 0 errors, official `easyeda-schematic-review` **0 P0 / 0 P1**).
+  - Converged official JLCEDA Pro strict PCB DRC from **681 → 0 violations** (`passed: true`, 8/8 DRC groups at 0) verified via independent **save → close → fresh reopen → readback**; 349 standardized `0.30/0.60 mm` vias, 1,708 traces, and 16 rebuilt solid 6-layer copper pours (`G36*`: `GTL=24 / GBL=17 / G1=1 / G2=0 / G3=6 / G4=1`).
+  - Native `.epcb2` physics audit **PASS** (`0 P0`, `0` non-45°, `0` component passthrough, `0` signal traces on In1/In3/In4 reference/power planes, all 3 differential/Kelvin pairs matched: `INA_SP/N = 0.085 mm`, `SNS1P/N = 0.154 mm`, `USB_DP/DM = 0.201 mm`) + 2D diagnostic SVG (`docs/images/pd100w_6l_physics_diag.svg`).
+  - Live **6-layer 4-inner-plane exploded WebGL 3D PBR + 95-component interactive iBOM Studio** (`studio/review_pd100w_6l.html`).
+- **6-Layer Tooling & CI Upgrades**:
+  - `tools/eprj3_audit.py`: Full 6-layer Gerber (`G1..G4`) detection & solid `G36*` verification (allowing signal-only `Gerber_InnerLayer2.G2`).
+  - `tools/physics_audit.py`: 6-layer reference-plane contamination checking (`In1/In3/In4` must remain 0 signal traces; `In2` shielded routing allowed) + Kelvin/diff pair auto-matching.
+  - `tools/build_3d_studio.py`: Enhanced 6-layer 4-inner-plane explosion spacing (`10.5x`), translucent FR-4 core, and `4.6x` via column elongation.
+  - `tools/verify_cases.py` & `.github/workflows/ci.yml`: Upgraded to **7/7 automated verification cases** including full Case 0 6-layer CAM, physics, and 3D studio checks; `ACCEPTANCE.md` `G7` promoted to `PASS` (**weighted completion `95%`**).
+
 ## [v2.0.0] — 2026-12-25
 
 ### Added

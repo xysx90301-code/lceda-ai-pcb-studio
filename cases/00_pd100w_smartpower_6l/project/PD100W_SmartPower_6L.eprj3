@@ -1,0 +1,114 @@
+{
+  "name": "PD100W_SmartPower_6L",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-26 13:34:47",
+  "updated_at": "2026-12-26 13:34:47",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "6-Layer 100W USB-C PD 3.1 Bidirectional Buck-Boost Smart Power Supply",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "b5ccdfd44478483d",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "b9cea073489b04ec": {
+        "uuid": "b9cea073489b04ec",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "9c920b94696a5a64": {
+        "uuid": "9c920b94696a5a64",
+        "name": "Schematic1",
+        "board": "b9cea073489b04ec",
+        "source": "",
+        "version": "1798266814390",
+        "updateTime": 1798266814390
+      }
+    },
+    "sheets": {
+      "4c61d50e1e320e9d": {
+        "uuid": "4c61d50e1e320e9d",
+        "title": "3_SENSE_UI",
+        "schematic_uuid": "9c920b94696a5a64",
+        "zIndex": 11,
+        "source": "",
+        "version": "1798266814390",
+        "updateTime": 1798266814390
+      },
+      "c9621a6ce87ba41a": {
+        "uuid": "c9621a6ce87ba41a",
+        "title": "P8",
+        "schematic_uuid": "9c920b94696a5a64",
+        "zIndex": 9,
+        "source": "",
+        "version": "1798266812631",
+        "updateTime": 1798266812631
+      },
+      "0975121535e04305": {
+        "uuid": "0975121535e04305",
+        "title": "P9",
+        "schematic_uuid": "9c920b94696a5a64",
+        "zIndex": 10,
+        "source": "",
+        "version": "1798265896145",
+        "updateTime": 1798265896145
+      }
+    },
+    "pcbs": {
+      "d5a128a9da5ca8ee": {
+        "uuid": "d5a128a9da5ca8ee",
+        "title": "PCB1",
+        "board": "b9cea073489b04ec",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798290755101",
+        "updateTime": 1798290755101
+      }
+    },
+    "panels": {
+      "48aa4a8de0069618": {
+        "uuid": "48aa4a8de0069618",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "b5ccdfd44478483d",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

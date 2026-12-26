@@ -1,6 +1,7 @@
-"""LCEDA AI PCB Studio — 6-Case Automated Verification & 10-Fault Negative-Control Suite.
+"""LCEDA AI PCB Studio — 7-Case Automated Verification & 10-Fault Negative-Control Suite.
 
 Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling):
+  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply (95 comps, 349 vias, DRC 681->0, 4 inner planes)
   Case 1 (matrix_v2)    : 2-layer 60x35mm BREATH-555 Matrix V2 (.eprj3 + Gerber + BOM + PnP + DRC 6->0 + 1016-DPI PBR)
   Case 2 (ring_v1)      : 2-layer 52x45mm BREATH-555 Ring V1 (.eprj3 + Gerber + BOM + PnP + Phase 0 HTML)
   Case 3 (fault_guard)  : 5 CAM & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate)
@@ -10,7 +11,7 @@ Covers competition reproducibility requirements (>= 3 runnable cases + exception
 
 Usage:
   python tools/verify_cases.py
-  python tools/verify_cases.py --case physics_guard
+  python tools/verify_cases.py --case pd100w_6l
 """
 from __future__ import annotations
 
@@ -33,6 +34,57 @@ from tools.build_3d_studio import build_3d_studio_html
 from tools.eprj3_audit import audit_cad_geometry, audit_case_dir, audit_gerber_zip
 from tools.gerber_to_pbr import rasterize_gerber_zip
 from tools.physics_audit import parse_epcb2, render_diagnostic_svg, run_physics_audit
+
+
+def case_pd100w_6l() -> bool:
+    """Flagship 6-layer 70x50mm 100W USB-C PD 3.1 Buck-Boost Smart Power Supply end-to-end audit."""
+    case_dir = ROOT / "cases" / "00_pd100w_smartpower_6l"
+    report = audit_case_dir(case_dir, expect_layers=6)
+    assert report["overall_verdict"] == "PASS", f"Case 0 audit failed: {json.dumps(report, ensure_ascii=False)}"
+
+    outline = report["gerber"]["outline"]
+    assert abs(outline["width_mm"] - 70.0) < 0.05 and abs(outline["height_mm"] - 50.0) < 0.05, outline
+    assert report["gerber"]["layer_count"] == 6, report["gerber"]
+    g36 = report["gerber"]["g36_solid_pours"]
+    for req_layer in (
+        "Gerber_TopLayer.GTL",
+        "Gerber_BottomLayer.GBL",
+        "Gerber_InnerLayer1.G1",
+        "Gerber_InnerLayer3.G3",
+        "Gerber_InnerLayer4.G4",
+    ):
+        assert g36.get(req_layer, 0) >= 1, f"Missing G36* solid pour on {req_layer}: {g36}"
+    assert report["gerber"]["drill_hits"].get("Drill_PTH_Through_Via.DRL") == 349, report["gerber"]["drill_hits"]
+    assert report["pnp"]["rows"] == 95, report["pnp"]
+
+    epcb2 = case_dir / "project" / "pcb" / "PCB1.epcb2"
+    board = parse_epcb2(epcb2)
+    phys = run_physics_audit(board)
+    s = phys["summary"]
+    assert phys["verdict"] == "PASS" and s["p0_blocking"] == 0, phys
+    assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 349, s
+    assert s["non45_count"] == 0 and s["passthrough_count"] == 0 and s["inner_plane_signal_count"] == 0, s
+    assert len(phys["differential_pairs"]) == 3, phys["differential_pairs"]
+    for dp in phys["differential_pairs"]:
+        assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.50, dp
+
+    assert (case_dir / "docs" / "PD100W_Phase0_Preview.html").is_file()
+    assert (case_dir / "outputs" / "PD100W_SmartPower_6L_Schematic_Review.html").is_file()
+    assert (ROOT / "studio" / "review_pd100w_6l.html").is_file()
+
+    gerber_zip = case_dir / "outputs" / "PD100W_SmartPower_6L_Gerber.zip"
+    with tempfile.TemporaryDirectory(prefix="lceda_6l_") as td:
+        out_html = Path(td) / "review_6l_smoke.html"
+        info = build_3d_studio_html(epcb2, gerber_zip, out_html, title="PD100W 6L CI Smoke", px_per_mm=12.0)
+        assert info["layer_count"] == 6 and info["inner_planes"] == 4 and info["components"] == 95 and info["physics_verdict"] == "PASS", info
+
+    skews = ", ".join(f"{dp['pair'].split('/')[0].strip()}={dp['skew_mm']}mm" for dp in phys["differential_pairs"])
+    print(
+        f"[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L .eprj3 + Gerber (G36 GTL={g36['Gerber_TopLayer.GTL']}/GBL={g36['Gerber_BottomLayer.GBL']}/"
+        f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=349), "
+        f"95 comps, 0 P0 / 0 non45 / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
+    )
+    return True
 
 
 def case_matrix_v2() -> bool:
@@ -263,12 +315,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Run LCEDA AI PCB Studio automated verification suite.")
     ap.add_argument(
         "--case",
-        choices=["all", "matrix_v2", "ring_v1", "fault_guard", "gerber_pbr", "physics_guard", "studio_gen"],
+        choices=["all", "pd100w_6l", "matrix_v2", "ring_v1", "fault_guard", "gerber_pbr", "physics_guard", "studio_gen"],
         default="all",
     )
     args = ap.parse_args()
 
     runners = {
+        "pd100w_6l": case_pd100w_6l,
         "matrix_v2": case_matrix_v2,
         "ring_v1": case_ring_v1,
         "fault_guard": case_fault_guard,

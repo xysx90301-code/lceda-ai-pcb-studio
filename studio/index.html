@@ -48,14 +48,22 @@
 </head>
 <body>
   <div class="wrap">
-    <span class="tag">#嘉立创EDA AI生态热身赛 · v2.0 通用审板引擎</span>
+    <span class="tag">#嘉立创EDA AI生态热身赛 · v2.1 6 层内电爆炸与通用审板引擎</span>
     <h1>LCEDA AI PCB Studio · 交互式 3D PBR 审板与 iBOM 展厅</h1>
     <p class="sub">
-      由 <code>tools/build_3d_studio.py</code> 与 <code>tools/physics_audit.py</code> 直接解析任意原生 <code>.epcb2</code> 与 RS-274X Gerber ZIP 自动生成：支持多层滑块爆炸（兼容 2/4/6 层真实内电铜皮）、四色阻焊切换、交互式 iBOM 焊接打卡与 3D 物理报错飞镜定位。
+      由 <code>tools/build_3d_studio.py</code> 与 <code>tools/physics_audit.py</code> 直接解析任意原生 <code>.epcb2</code> 与 RS-274X Gerber ZIP 自动生成：支持 <strong>6 层 4 内电铜皮滑块爆炸</strong>、四色阻焊切换、交互式 iBOM 焊接打卡与 3D 物理报错飞镜定位。
     </p>
 
     <div class="sec">一、通用任意板卡 3D PBR + iBOM + 物理审计审板台（由 CLI 一键自动生成）</div>
     <div class="grid">
+      <div class="card" style="border: 2px solid #ff4f00; background: linear-gradient(180deg, #fffaf7 0%, #ffffff 42%);">
+        <div>
+          <span class="badge hot">旗舰 6 层 · 4 内电爆炸 · 95 器件 · 0-DRC</span>
+          <h2>PD100W SmartPower 6L（70×50mm · 100W PD 3.1）</h2>
+          <p>STM32G431 原生 UCPD + SC8815 四管同步升降压 + INA226 4 线开尔文计量。拖动「层爆炸」滑块实时透视 <strong>In1 完整 PGND / In2 屏蔽高速信号 / In3 6 分区电源内电 / In4 完整 GND</strong> 与 349 根镀金过孔柱，官方严格 DRC 681 → 0 违例！</p>
+        </div>
+        <a class="btn accent" href="./review_pd100w_6l.html">打开 6 层旗舰 3D 爆炸审板台 →</a>
+      </div>
       <div class="card">
         <div>
           <span class="badge new">57 器件交互 iBOM · 3D 报错飞镜</span>
@@ -76,6 +84,22 @@
 
     <div class="sec">二、工业白棚发布会片展厅 &amp; Phase 0 交互预审 / 官方原理图联审</div>
     <div class="grid">
+      <div class="card">
+        <div>
+          <span class="badge hot">Case 0 · 6 层旗舰 Phase 0 预审</span>
+          <h2>PD100W 6L 100W PD 3.1 Phase 0 交互预审页</h2>
+          <p>进入 EDA 前的原厂芯片手册参数核对、STM32G431 引脚分配表、6 层叠层分区与 100W 功率回路规划。</p>
+        </div>
+        <a class="btn accent" href="../cases/00_pd100w_smartpower_6l/docs/PD100W_Phase0_Preview.html">打开 6L Phase 0 预审 →</a>
+      </div>
+      <div class="card">
+        <div>
+          <span class="badge new">Case 0 · 官方只读原理图审查</span>
+          <h2>PD100W 6L 三页 A4 原理图审查报告（0 P0 / 0 P1）</h2>
+          <p>嘉立创官方 easyeda-schematic-review 离线交互报告：95 器件 / 61 网络 / 346 引脚，实测 0 P0 / 0 P1 阻断项。</p>
+        </div>
+        <a class="btn teal" href="../cases/00_pd100w_smartpower_6l/outputs/PD100W_SmartPower_6L_Schematic_Review.html">查看 6L 原理图审查 HTML →</a>
+      </div>
       <div class="card">
         <div>
           <span class="badge hot">Studio V3 · 工业白棚 9 幕</span>
