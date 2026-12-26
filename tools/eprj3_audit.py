@@ -38,6 +38,13 @@ INNER_4L_LAYERS = {
     "Gerber_InnerLayer2.G2",
 }
 
+INNER_6L_LAYERS = {
+    "Gerber_InnerLayer1.G1",
+    "Gerber_InnerLayer2.G2",
+    "Gerber_InnerLayer3.G3",
+    "Gerber_InnerLayer4.G4",
+}
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -111,8 +118,9 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
                 "message": "No Excellon .DRL file found in Gerber archive.",
             })
 
-        has_inner = INNER_4L_LAYERS.issubset(names)
-        layer_count = 4 if has_inner else 2
+        has_inner_6l = INNER_6L_LAYERS.issubset(names)
+        has_inner_4l = INNER_4L_LAYERS.issubset(names)
+        layer_count = 6 if has_inner_6l else (4 if has_inner_4l else 2)
         if expect_layers is not None and layer_count != expect_layers:
             findings.append({
                 "severity": "P0",
@@ -132,7 +140,14 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
                 })
 
         copper_layers = ["Gerber_TopLayer.GTL", "Gerber_BottomLayer.GBL"]
-        if has_inner:
+        if has_inner_6l:
+            copper_layers.extend([
+                "Gerber_InnerLayer1.G1",
+                "Gerber_InnerLayer2.G2",
+                "Gerber_InnerLayer3.G3",
+                "Gerber_InnerLayer4.G4",
+            ])
+        elif has_inner_4l:
             copper_layers.extend(["Gerber_InnerLayer1.G1", "Gerber_InnerLayer2.G2"])
 
         g36_counts: dict[str, int] = {}
@@ -141,7 +156,10 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
                 txt = zf.read(cl).decode("utf-8", errors="replace")
                 cnt = txt.count("G36*")
                 g36_counts[cl] = cnt
-                if cnt < 1:
+                # On 6-layer SIG_HS (G2) signal-only layer, G36* pour is optional (solid traces ok);
+                # outer layers & dedicated reference/power planes MUST have G36* solid polygon fills.
+                is_6l_sig_inner = has_inner_6l and cl == "Gerber_InnerLayer2.G2"
+                if cnt < 1 and not is_6l_sig_inner:
                     findings.append({
                         "severity": "P0",
                         "code": "MISSING_SOLID_POUR",

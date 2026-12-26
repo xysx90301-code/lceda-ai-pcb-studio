@@ -494,22 +494,22 @@ scene.add(beaconGroup);
 let explodePct = 0;
 function applyExplode() {
   const e = explodePct / 100.0;
-  const gap = e * 7.5;
-  coreMesh.material.opacity = 0.92 - e * 0.45;
-  topSkin.position.y = BOARD_T * 0.5 + 0.03 + gap * 1.6;
-  topCuSheet.position.y = BOARD_T * 0.5 + 0.015 + gap * 0.9;
-  topCuSheet.visible = e > 0.02;
-  topCompGroup.position.y = BOARD_T * 0.5 + gap * 2.5;
-  botSkin.position.y = -(BOARD_T * 0.5 + 0.03 + gap * 1.6);
-  botCuSheet.position.y = -(BOARD_T * 0.5 + 0.015 + gap * 0.9);
-  botCuSheet.visible = e > 0.02;
-  botCompGroup.position.y = -(BOARD_T * 0.5 + gap * 2.5);
-  viaGroup.scale.y = 1.0 + e * 3.2;
-
   const nIn = innerMeshes.length;
+  const gap = e * (nIn >= 4 ? 10.5 : 7.5);
+  coreMesh.material.opacity = Math.max(0.16, 0.92 - e * (nIn >= 4 ? 0.72 : 0.45));
+  topSkin.position.y = BOARD_T * 0.5 + 0.03 + gap * 1.65;
+  topCuSheet.position.y = BOARD_T * 0.5 + 0.015 + gap * 1.05;
+  topCuSheet.visible = e > 0.02;
+  topCompGroup.position.y = BOARD_T * 0.5 + gap * 2.45;
+  botSkin.position.y = -(BOARD_T * 0.5 + 0.03 + gap * 1.65);
+  botCuSheet.position.y = -(BOARD_T * 0.5 + 0.015 + gap * 1.05);
+  botCuSheet.visible = e > 0.02;
+  botCompGroup.position.y = -(BOARD_T * 0.5 + gap * 2.45);
+  viaGroup.scale.y = 1.0 + e * (nIn >= 4 ? 4.6 : 3.2);
+
   innerMeshes.forEach((m, idx) => {
     const frac = nIn === 1 ? 0 : (0.5 - idx / (nIn - 1));
-    m.position.y = frac * gap * 1.1;
+    m.position.y = frac * gap * (nIn >= 4 ? 1.45 : 1.1);
     m.visible = e > 0.04;
   });
 }

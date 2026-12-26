@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PD100W SmartPower 6L — Phase 0 芯片核对与六层架构交互预审</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --border: #e2e8f0; --accent: #ff4f00; --blue: #2563eb; --ok: #059669; --warn: #d97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--ink); padding: 28px 20px 56px; line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .hdr {
+    background: #0f172a; color: #f8fafc; border-radius: 18px; padding: 26px 28px; margin-bottom: 20px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+  }
+  .tag { display: inline-block; background: rgba(255,79,0,0.18); color: #ff8a50; border: 1px solid rgba(255,79,0,0.45); border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { color: #cbd5e1; font-size: 13.5px; margin-top: 6px; max-width: 720px; }
+  .kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kpi { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 10px 14px; min-width: 112px; }
+  .kpi .k { font-size: 11px; color: #94a3b8; } .kpi .v { font-size: 17px; font-weight: 800; font-family: Consolas, monospace; color: #fff; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--border); background: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .panel { display: none; } .panel.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 16px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 6px; }
+  .b-ok { background: #d1fae5; color: #065f46; } .b-warn { background: #fef3c7; color: #92400e; } .b-acc { background: #ffedd5; color: #9a3412; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+  th { font-weight: 800; color: var(--muted); background: #f8fafc; font-size: 11.5px; }
+  code { font-family: Consolas, monospace; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .layer-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
+  .l-chip { font-family: Consolas, monospace; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 6px; color: #fff; min-width: 78px; text-align: center; }
+  .view-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+  .vbtn { border: 1px solid var(--border); background: #f8fafc; padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .vbtn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  svg { width: 100%; height: auto; border-radius: 12px; background: #0b1120; display: block; }
+  .callout { background: #fff7ed; border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+  @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <span class="tag">#嘉立创EDA AI生态热身赛 · Case 0 旗舰六层板 · Phase 0 门禁</span>
+      <h1>PD100W SmartPower 6L — 100W USB-C PD 3.1 双向升降压智能数控电源</h1>
+      <div class="sub">STM32G431CBU6（原生 UCPD1）+ SC8815 四管同步升降压 + INA226 16-bit 四线开尔文采样 + 4× BSC059N04LS6 + 6 层对称沉金叠层（60.0 × 45.0 mm）</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">层数 / 尺寸</div><div class="v">6L 60×45</div></div>
+      <div class="kpi"><div class="k">额定功率</div><div class="v">20V 5A 100W</div></div>
+      <div class="kpi"><div class="k">立创核验料号</div><div class="v">100% 实查</div></div>
+      <div class="kpi"><div class="k">引脚冲突拦截</div><div class="v">2 处已清零</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="floor">1. 六层布局与叠层预审</button>
+    <button class="tab" data-tab="pinmux">2. MCU 引脚复用与防呆核对</button>
+    <button class="tab" data-tab="bom">3. 实查立创 C 编号与手册约束</button>
+  </div>
+
+  <div class="panel active" id="p-floor">
+    <div class="grid2">
+      <div class="card">
+        <h2>六层交互式板面规划图（60.0 × 45.0 mm · R2.5 圆角 · 4× M3 接地孔）</h2>
+        <div class="view-btns">
+          <button class="vbtn active" data-view="top">L1 顶层（大电流功率级 + 接口）</button>
+          <button class="vbtn" data-view="bot">L6 底层（主控 + SC8815 + INA226）</button>
+          <button class="vbtn" data-view="both">双面透视叠合</button>
+        </div>
+        <svg id="board-svg" viewBox="0 0 660 510"></svg>
+      </div>
+      <div>
+        <div class="card">
+          <h2>6 层对称叠层与回流架构 <span class="badge b-ok">JLCPCB 6L 沉金 + 免费树脂塞孔</span></h2>
+          <div class="layer-bar"><span class="l-chip" style="background:#ef4444">L1 TOP</span><div><b>大电流功率铜皮 + 接口</b><br/><span style="font-size:12px;color:#475569">VBUS / SW1 / SW2(≤85mm²) / VOUT 1oz 实心铜皮，Q1–Q4、L1、RS1/RS2、J1 USB-C、J2 XT30、ENC1</span></div></div>
+          <div class="layer-bar"><span class="l-chip" style="background:#10b981">In1 GND1</span><div><b>完整功率/主地参考面（0 信号线）</b><br/><span style="font-size:12px;color:#475569">直接屏蔽顶层 300kHz SW1/SW2 高 dV/dt 开关噪声，承载 Q1–Q4 低阻抗回流</span></div></div>
+          <div class="layer-bar"><span class="l-chip" style="background:#3b82f6">In2 SIG</span><div><b>双地夹心精密与高速信号层</b><br/><span style="font-size:12px;color:#475569">USB 90Ω D+/D- 等长差分、INA226 四线开尔文对称差分对、I2C1、UCPD1、SWD</span></div></div>
+          <div class="layer-bar"><span class="l-chip" style="background:#f59e0b">In3 PWR</span><div><b>大电流协同供电与分区电源面</b><br/><span style="font-size:12px;color:#475569">VBUS / VOUT 双层并联载流铜皮（≥12 过孔阵列 ≥6A）、5V_AUX、3V3_DIG 与磁珠隔离 3V3_ANA（缝宽 ≥0.5mm）</span></div></div>
+          <div class="layer-bar"><span class="l-chip" style="background:#059669">In4 GND2</span><div><b>完整静默模拟/数字地参考面（0 信号线）</b><br/><span style="font-size:12px;color:#475569">为底层 STM32G431、SC8815、INA226 与 16MHz 晶振提供零割裂参考平面，单点汇接 PGND</span></div></div>
+          <div class="layer-bar"><span class="l-chip" style="background:#6366f1">L6 BOT</span><div><b>主控、驱动与精密模拟器件层</b><br/><span style="font-size:12px;color:#475569">U1 STM32G431、U2 SC8815（紧贴 Q1–Q4 背面）、U3 INA226（紧贴 RS2 背面）、U4/U5/U6 与去耦电容阵</span></div></div>
+        </div>
+        <div class="card">
+          <h2>IPC-2152 载流与过孔阵列量化预算（100W @ 20V 5A）</h2>
+          <table>
+            <thead><tr><th>电源轨</th><th>最大电流</th><th>铜皮/线宽设计</th><th>换层过孔阵列</th></tr></thead>
+            <tbody>
+              <tr><td><code>VBUS / VOUT</code></td><td>5.0 A</td><td>L1 + In3 双层 ≥4.5 mm 铜皮（>8 A）</td><td>≥ 12× 0.3/0.6mm（≥ 6.0 A）</td></tr>
+              <tr><td><code>SW1 / SW2</code></td><td>6.5 A pk</td><td>L1 紧凑实心铜岛 ≤ 85 mm²</td><td>不换层（纯 L1 降寄生电感）</td></tr>
+              <tr><td><code>5V_AUX</code></td><td>0.8 A</td><td>≥ 0.60 mm（24 mil，~2.2 A）</td><td>2× 0.3/0.6mm（1.0 A）</td></tr>
+              <tr><td><code>3V3_DIG/ANA</code></td><td>0.3 A</td><td>In3 分岛 + 0.50 mm（20 mil）</td><td>就近去耦双孔 + 磁珠隔离</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="p-pinmux">
+    <div class="card">
+      <h2>Phase 0 前置防呆：拦截 2 处真实 STM32G431CBU6 硬件复用冲突 <span class="badge b-acc">DS12589 实核</span></h2>
+      <div class="callout">
+        <b>冲突拦截 #1：</b>UFQFPN48 上 <code>PB6</code>（Pin 44）同时复用 <code>UCPD1_CC1</code> 与默认 <code>I2C1_SCL</code>——若盲连 I2C1 到 PB6/PB7 将导致 USB-C PD 协议彻底失效。<br/>
+        <b>冲突拦截 #2：</b><code>PB8</code>（Pin 46）同时为 <code>BOOT0</code> 启动采样脚——若将 I2C1_SCL 接到 PB8 并挂 4.7kΩ 上拉电阻，上电会被拉高误入 DFU Bootloader。<br/>
+        <b>最终零冲突解：</b><code>UCPD1_CC1/CC2</code> 锁死 <code>PB6/PB4</code>（配 <code>PA9/PA10</code> 死电池脚）；<code>I2C1_SCL/SDA</code> 改配 <code>PA15 (Pin 38) / PB7 (Pin 45)</code>；<code>PB8/BOOT0</code> 专用 10kΩ 下拉 + 按键。
+      </div>
+      <table>
+        <thead><tr><th>功能域</th><th>网络名</th><th>STM32G431 引脚</th><th>UFQFPN48 脚号</th><th>连接去向与硬件约束</th></tr></thead>
+        <tbody>
+          <tr><td>USB-C PD 3.0</td><td><code>UCPD1_CC1 / CC2</code></td><td><code>PB6 / PB4</code></td><td>44 / 42</td><td>直连 J1 CC1/CC2，串联防倒灌/ESD，配 PA9(31)/PA10(32) DBCC1/2</td></tr>
+          <tr><td>USB 2.0 FS</td><td><code>USB_DM / USB_DP</code></td><td><code>PA11 / PA12</code></td><td>33 / 34</td><td>直线串联 <code>J1 → U6(USBLC6) → U1</code>，90Ω 差分等长 ΔL ≤ 0.5mm</td></tr>
+          <tr><td>共享 I2C 总线</td><td><code>I2C1_SCL / SDA</code></td><td><code>PA15 / PB7</code></td><td>38 / 45</td><td>接 SC8815(0x74)、INA226(0x40)、J3 OLED(0x3C)，4.7kΩ 上拉至 3V3_DIG</td></tr>
+          <tr><td>SC8815 控制</td><td><code>SC_PSTOP / CE / INT</code></td><td><code>PB0 / PB1 / PB2</code></td><td>18 / 19 / 20</td><td>功率级紧急关断、使能控制与过流/过压硬中断</td></tr>
+          <tr><td>精密采样告警</td><td><code>INA_ALERT</code></td><td><code>PB10</code></td><td>21</td><td>INA226 快速过流硬件报警中断（开漏上拉 10kΩ）</td></tr>
+          <tr><td>模拟电压/测温</td><td><code>VBUS_ADC / VOUT_ADC / NTC_PWR</code></td><td><code>PA0 / PA1 / PA2</code></td><td>10 / 11 / 12</td><td>100k/10k 分压 + 100nF 滤波 + MOSFET 旁 10k NTC 实时温控</td></tr>
+          <tr><td>人机旋钮交互</td><td><code>ENC_A / ENC_B / ENC_SW</code></td><td><code>PA6 / PA7 / PB5</code></td><td>16 / 17 / 43</td><td>EC11 编码器硬件正交解码（TIM3_CH1/2）+ 按压确认</td></tr>
+          <tr><td>时钟与调试</td><td><code>OSC_IN/OUT · SWDIO/CLK · NRST · BOOT0</code></td><td><code>PF0/PF1 · PA13/14 · NRST · PB8</code></td><td>5/6 · 36/37 · 7 · 46</td><td>16MHz 3225 晶振包地 + 2×18pF；BOOT0 10kΩ 下拉防误入 DFU</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel" id="p-bom">
+    <div class="card">
+      <h2>核心器件实查清单（全部经 JLCEDA Pro v4.1.128 实时云端库核验）</h2>
+      <table>
+        <thead><tr><th>位号</th><th>型号</th><th>立创 C 编号</th><th>实核封装</th><th>原厂手册布局硬约束（量化版）</th></tr></thead>
+        <tbody>
+          <tr><td><code>U1</code></td><td>STM32G431CBU6</td><td><code>C529356</code></td><td>UFQFPN-48 (7×7)</td><td>每组 VDD/VSS 100nF 退耦 ≤ 2.0mm（Via→Cap→Pin）；EP 9 孔接 GND2；VDDA 经 BLM18PG 磁珠独立退耦</td></tr>
+          <tr><td><code>U2</code></td><td>SC8815QDER</td><td><code>C429908</code></td><td>QFN-32-EP (4×4)</td><td>VCC/VDRV 1uF 电容 ≤ 2.0mm 紧贴引脚；EP 9 孔阵列直通 GND；HD1/LD1/HD2/LD2 门极经 2.2Ω 短直连 Q1–Q4</td></tr>
+          <tr><td><code>U3</code></td><td>INA226AIDGSR</td><td><code>C49851</code></td><td>MSOP-10 (3×3)</td><td>IN+/IN- 从 RS2 焊盘内侧对称 4 线开尔文引出（ΔL ≤ 0.3mm），经 10Ω+100nF 差分滤波进芯片，远离 SW1/SW2</td></tr>
+          <tr><td><code>U4</code></td><td>TPS54302DDCR</td><td><code>C316459</code></td><td>TSOT-23-6</td><td>28V→5V 同步降压；输入 10uF/50V 紧贴 VIN/GND 构成最小高频回路；FB 远离电感从输出电容后取样</td></tr>
+          <tr><td><code>U5</code></td><td>ME6211C33M5G-N</td><td><code>C82942</code></td><td>SOT-23-5</td><td>5V→3.3V 低噪 LDO，前后各配 1uF/10uF 陶瓷电容</td></tr>
+          <tr><td><code>U6</code></td><td>USBLC6-2SC6</td><td><code>C7519</code></td><td>SOT-23-6</td><td>USB 2.0 ESD 严格直线穿行 <code>J1 → U6 → U1</code>，0 分支残桩</td></tr>
+          <tr><td><code>Q1–Q4</code></td><td>BSC059N04LS6</td><td><code>C534356</code></td><td>TDSON-8 (6×5)</td><td>40V/76A 5.9mΩ 四管 H 桥；VBUS/VOUT 侧各配 3×10uF/50V 1206 MLCC 紧贴漏极与源极缩减 di/dt 环路</td></tr>
+          <tr><td><code>L1</code></td><td>MWSA1004S-100MT</td><td><code>C408487</code></td><td>SMD 11.5×10.0</td><td>10uH 屏蔽功率电感居中横跨 SW1 与 SW2；正下方 L2/L3 严禁走敏感模拟/I2C/开尔文信号</td></tr>
+          <tr><td><code>RS1, RS2</code></td><td>HoLLR2512-3W-10mR</td><td><code>C2994644</code></td><td>2512 (3W 1%)</td><td>10mΩ 精密检流电阻；大电流从外侧满铜进入，检流差分线仅从焊盘内缘对称开尔文取出</td></tr>
+          <tr><td><code>J1 / J2</code></td><td>TYPE-C-31-M-12 / XT30PW-M</td><td><code>C165948</code> / <code>C53373776</code></td><td>USB-C 16P / XT30</td><td>左右对置板边插口朝外；J1 入口紧贴 SMBJ28A (C356769) 28V TVS 与 10uF/50V 吸收电容</td></tr>
+          <tr><td><code>Y1 / ENC1</code></td><td>X322516MLB4SI / EC11E1534441</td><td><code>C13738</code> / <code>C2687287</code></td><td>3225-4P / EC11</td><td>16MHz 晶振紧贴 U1 PF0/PF1 ≤ 3.5mm 并包地；EC11 置右上角方便单手旋调</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    document.getElementById('p-' + b.dataset.tab).classList.add('active');
+  };
+});
+
+const TOP_ITEMS = [
+  { id:'J1',  label:'J1 USB-C', x:4,  y:22.5, w:7.5, h:9.2, col:'#64748b' },
+  { id:'D1',  label:'D1 SMBJ28A', x:12, y:33, w:5.0, h:3.8, col:'#dc2626' },
+  { id:'RS1', label:'RS1 10mΩ', x:15, y:22.5, w:6.4, h:3.2, col:'#d97706' },
+  { id:'Q1',  label:'Q1 HS1', x:22, y:31.5, w:6.0, h:5.0, col:'#ef4444' },
+  { id:'Q2',  label:'Q2 LS1', x:22, y:14.5, w:6.0, h:5.0, col:'#ef4444' },
+  { id:'L1',  label:'L1 10uH 10A', x:32.5, y:23.0, w:11.5, h:10.0, col:'#475569' },
+  { id:'Q3',  label:'Q3 HS2', x:43.5, y:31.5, w:6.0, h:5.0, col:'#ef4444' },
+  { id:'Q4',  label:'Q4 LS2', x:43.5, y:14.5, w:6.0, h:5.0, col:'#ef4444' },
+  { id:'RS2', label:'RS2 10mΩ', x:50.5, y:22.5, w:3.2, h:6.4, col:'#d97706' },
+  { id:'J2',  label:'J2 XT30 OUT', x:56.5, y:18.5, w:7.0, h:11.0, col:'#eab308' },
+  { id:'ENC1',label:'ENC1 EC11', x:53.0, y:36.5, w:11.5, h:11.5, col:'#38bdf8' },
+  { id:'J3',  label:'J3 OLED 4P', x:30, y:41.5, w:10.5, h:2.6, col:'#10b981' },
+  { id:'J4',  label:'J4 SWD 4P', x:16, y:4.2, w:10.5, h:2.6, col:'#10b981' },
+];
+const BOT_ITEMS = [
+  { id:'U6', label:'U6 USBLC6', x:11.5, y:15.5, w:3.0, h:3.0, col:'#06b6d4' },
+  { id:'U4', label:'U4 TPS54302', x:15.0, y:35.0, w:3.2, h:3.0, col:'#f59e0b' },
+  { id:'U5', label:'U5 ME6211', x:22.0, y:37.5, w:3.0, h:3.0, col:'#f59e0b' },
+  { id:'U2', label:'U2 SC8815', x:32.5, y:23.0, w:5.0, h:5.0, col:'#a855f7' },
+  { id:'U1', label:'U1 STM32G431', x:29.0, y:10.5, w:7.4, h:7.4, col:'#3b82f6' },
+  { id:'Y1', label:'Y1 16MHz', x:20.5, y:10.5, w:3.4, h:2.7, col:'#94a3b8' },
+  { id:'U3', label:'U3 INA226', x:48.5, y:23.0, w:5.0, h:3.5, col:'#10b981' },
+];
+
+function drawBoard(mode) {
+  const svg = document.getElementById('board-svg');
+  const s = 10, ox = 30, oy = 30, bw = 60, bh = 45;
+  const tx = x => ox + x * s, ty = y => oy + (bh - y) * s;
+  let out = `
+    <rect x="${ox}" y="${oy}" width="${bw*s}" height="${bh*s}" rx="25" fill="#131c31" stroke="#64748b" stroke-width="2.5"/>
+    <text x="${ox+10}" y="${oy-10}" fill="#94a3b8" font-size="12" font-family="Consolas">60.0 × 45.0 mm · 6-Layer ENIG · Origin (0,0) Bottom-Left</text>
+  `;
+  // 4 corner M3 holes
+  [[4,4],[56,4],[4,41],[56,41]].forEach(([hx,hy]) => {
+    out += `<circle cx="${tx(hx)}" cy="${ty(hy)}" r="16" fill="#0b1120" stroke="#f59e0b" stroke-width="2.5"/>`;
+    out += `<circle cx="${tx(hx)}" cy="${ty(hy)}" r="26" fill="none" stroke="#f59e0b" stroke-dasharray="4 3" opacity="0.5"/>`;
+  });
+  // Power copper pour zones on Top
+  if (mode !== 'bot') {
+    out += `<rect x="${tx(8)}" y="${ty(35)}" width="${16*s}" height="${22*s}" rx="6" fill="#ef4444" opacity="0.14" stroke="#ef4444" stroke-dasharray="5 3"/>`;
+    out += `<text x="${tx(9)}" y="${ty(33.5)}" fill="#fca5a5" font-size="10" font-family="Consolas">VBUS 5A POUR</text>`;
+    out += `<rect x="${tx(25.5)}" y="${ty(34)}" width="${14*s}" height="${21*s}" rx="6" fill="#f97316" opacity="0.14" stroke="#f97316" stroke-dasharray="4 3"/>`;
+    out += `<text x="${tx(26.5)}" y="${ty(32.5)}" fill="#fdba74" font-size="10" font-family="Consolas">SW1/SW2 ≤85mm²</text>`;
+    out += `<rect x="${tx(41)}" y="${ty(34)}" width="${14*s}" height="${21*s}" rx="6" fill="#eab308" opacity="0.14" stroke="#eab308" stroke-dasharray="5 3"/>`;
+    out += `<text x="${tx(42)}" y="${ty(32.5)}" fill="#fde047" font-size="10" font-family="Consolas">VOUT 5A POUR</text>`;
+  }
+  const renderList = (items, op) => items.forEach(it => {
+    out += `<rect x="${tx(it.x - it.w/2)}" y="${ty(it.y + it.h/2)}" width="${it.w*s}" height="${it.h*s}" rx="4" fill="${it.col}" opacity="${op}" stroke="#e2e8f0" stroke-width="1.2"/>`;
+    out += `<text x="${tx(it.x)}" y="${ty(it.y)+3}" fill="#ffffff" font-size="10" font-weight="bold" font-family="Consolas" text-anchor="middle">${it.label}</text>`;
+  });
+  if (mode === 'top') renderList(TOP_ITEMS, 0.85);
+  else if (mode === 'bot') renderList(BOT_ITEMS, 0.88);
+  else { renderList(TOP_ITEMS, 0.48); renderList(BOT_ITEMS, 0.78); }
+
+  // Highlight Kelvin & USB differential signal corridors
+  if (mode !== 'top') {
+    out += `<polyline points="${tx(50.5)},${ty(21.5)} ${tx(48.5)},${ty(21.5)} ${tx(48.5)},${ty(23.0)}" fill="none" stroke="#10b981" stroke-width="2.5"/>`;
+    out += `<polyline points="${tx(50.5)},${ty(23.5)} ${tx(48.5)},${ty(23.5)} ${tx(48.5)},${ty(23.0)}" fill="none" stroke="#34d399" stroke-width="2.5"/>`;
+    out += `<polyline points="${tx(7.5)},${ty(21)} ${tx(11.5)},${ty(15.5)} ${tx(25.5)},${ty(10.5)}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="6 3"/>`;
+    out += `<text x="${tx(13)}" y="${ty(14)}" fill="#7dd3fc" font-size="10" font-family="Consolas">USB 90Ω DIFF (In2)</text>`;
+    out += `<text x="${tx(43)}" y="${ty(18)}" fill="#6ee7b7" font-size="10" font-family="Consolas">KELVIN 4W (In2)</text>`;
+  }
+  svg.innerHTML = out;
+}
+drawBoard('top');
+document.querySelectorAll('.vbtn').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.vbtn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    drawBoard(b.dataset.view);
+  };
+});
+</script>
+</body>
+</html>

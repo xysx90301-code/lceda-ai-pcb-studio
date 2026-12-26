@@ -460,7 +460,10 @@ def run_physics_audit(
                 })
                 break
 
-    # 5. Inner reference-plane signal contamination (4L: In1/In2 should carry 0 routed signal tracks > 0.15 mm)
+    # 5. Inner reference-plane signal contamination
+    # 4L: In1/In2 (all inner layers) carry 0 routed signal tracks > 0.15 mm.
+    # 6L: L1=Top, In1(15)=GND1, In2(16)=SIG_HS (shielded routing allowed), In3(17)=PWR_SPLIT, In4(18)=GND2, L6=Bottom
+    #     -> Dedicated reference planes In1/In3/In4 must carry 0 non-power/non-GND routed signal tracks > 0.15 mm.
     inner_signal_count = 0
     if layer_count == 4:
         for s in traces:
@@ -474,6 +477,22 @@ def run_physics_audit(
                     "x": round((s["x1"] + s["x2"]) * 0.5, 2),
                     "y": round((s["y1"] + s["y2"]) * 0.5, 2),
                     "message": f"Signal trace {s['net'] or 'UNNAMED'} (len={s['length_mm']}mm) contaminates 4L inner plane L{s['layer']}",
+                })
+    elif layer_count == 6:
+        sorted_inner_ids = sorted(lid for lid in board["copper_layers"] if lid not in (1, 2))
+        # Dedicated reference planes: In1 (idx 0 = GND1), In3 (idx 2 = PWR), In4 (idx 3 = GND2)
+        plane_ids = {sorted_inner_ids[i] for i in (0, 2, 3) if i < len(sorted_inner_ids)}
+        for s in traces:
+            if s["layer"] in plane_ids and s["length_mm"] > 0.15:
+                inner_signal_count += 1
+                findings.append({
+                    "severity": "P0",
+                    "code": "INNER_PLANE_SIGNAL_TRACE",
+                    "net": s["net"],
+                    "layer": s["layer"],
+                    "x": round((s["x1"] + s["x2"]) * 0.5, 2),
+                    "y": round((s["y1"] + s["y2"]) * 0.5, 2),
+                    "message": f"Signal trace {s['net'] or 'UNNAMED'} (len={s['length_mm']}mm) contaminates 6L reference plane L{s['layer']}",
                 })
 
     # 6. IPC-2152 Power-rail ampacity & via-array budget check
@@ -542,11 +561,11 @@ def run_physics_audit(
     diff_pairs: list[dict[str, Any]] = []
     seen_pairs: set[str] = set()
     for net in sorted(net_stats):
-        m = re.match(r"^(.+?)(_P|_DP|_D\+|_H|\+)$", net, re.IGNORECASE)
+        m = re.match(r"^(.+?)(_SP|_DP|_D\+|_P|_H|1P|2P|\+)$", net, re.IGNORECASE)
         if not m:
             continue
         prefix, suf = m.group(1), m.group(2).upper()
-        partner_sufs = {"_P": "_N", "_DP": "_DM", "_D+": "_D-", "_H": "_L", "+": "-"}
+        partner_sufs = {"_SP": "_SN", "_DP": "_DM", "_D+": "_D-", "_P": "_N", "_H": "_L", "1P": "1N", "2P": "2N", "+": "-"}
         partner = prefix + partner_sufs[suf]
         if partner in net_stats and prefix not in seen_pairs:
             seen_pairs.add(prefix)
