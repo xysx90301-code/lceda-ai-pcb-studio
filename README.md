@@ -2,60 +2,59 @@
 
 # 嘉立创 EDA AI 工程绘板与 3D 物理审板套件（LCEDA AI PCB Studio）
 
-**面向嘉立创 EDA 专业版 CLI（`lceda-pro`）的 AI 防呆绘板规范、原生 `.epcb2` 物理与外框碰撞深审、6 层 100W PD 3.1 0-DRC 实板及任意工程一键 3D PBR 审板台**
+**给任意嘉立创 2/4/6 层 `.eprj3` 工程 3 秒生成单文件 3D PBR 爆炸审板台 + 交互焊接 iBOM + 离线物理深审，同时作为跨宿主 AI Agent Skill 堵死「0-DRC 废板」雷区**
+
+<sub><i>Open-source AI PCB Skill, Native <code>.epcb2</code> Physics &amp; Courtyard Auditor, and Zero-Build 3D PBR + Interactive iBOM Workbench for EasyEDA Pro / JLCEDA Pro (<code>lceda-pro</code> CLI).</i></sub>
 
 <p>
-  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.2.0</b>
+  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.3.0（6 层 V7 全零缺陷版）</b>
 </p>
 
 [![CI](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml)
 [![Automated Suite](https://img.shields.io/badge/Automated%20Suite-7%2F7%20PASS-10b981.svg)](#五7-大可运行自动化测试案例含-6-层旗舰板与-11-类故障守卫)
 [![Fault Guards](https://img.shields.io/badge/Negative%20Controls-11%2F11%20Caught-0f766e.svg)](cases/04_fault_injection_guard/README.md)
-[![6L Flagship](https://img.shields.io/badge/6L%20100W%20PD%203.1-0%20DRC%20%C2%B7%200%20Collision-ff4f00.svg)](cases/00_pd100w_smartpower_6l/README.md)
+[![6L Flagship V7](https://img.shields.io/badge/6L%20100W%20PD%203.1%20V7-0%20DRC%20%C2%B7%200%20P0%20%C2%B7%200%20P1-ff4f00.svg)](cases/00_pd100w_smartpower_6l/README.md)
 [![JLCEDA CLI](https://img.shields.io/badge/JLCEDA%20Pro%20CLI-v4.1.128-2563eb.svg)](https://lceda.cn/page/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
 <p>
-  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>6 层 100W PD 3.1 3D 爆炸审板台</b></a>
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>6 层 V7 3D 爆炸审板台</b></a>
   &nbsp;·&nbsp;
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>在线展厅总入口</b></a>
   &nbsp;·&nbsp;
   <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4"><b>76.8s 1080p 演示成片</b></a>
   &nbsp;·&nbsp;
+  <a href="#四30-秒用在你自己的嘉立创板子上"><b>30 秒用在你的板子上</b></a>
+  &nbsp;·&nbsp;
   <a href="ACCEPTANCE.md"><b>目标验收表（95%）</b></a>
   &nbsp;·&nbsp;
-  <a href="CHANGELOG.md"><b>v2.2.0 更新日志</b></a>
+  <a href="CHANGELOG.md"><b>v2.3.0 更新日志</b></a>
 </p>
 
 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4">
   <img src="docs/images/Cover_Studio_V3_16x9.png" alt="嘉立创 EDA AI 工程绘板与 3D 物理审板套件主图（点击观看 76.8s 1080p 演示成片）" width="94%" />
 </a>
 
-<p><sub>▲ 点击观看 76.8s 1080p 工业白棚实录演示（原创 125 BPM Python DSP 无版权配乐 · 归档于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保持主仓轻量化秒级克隆）</sub></p>
+<p><sub>▲ 点击观看 76.8s 1080p 工业白棚实录演示（原创 125 BPM Python DSP 无版权配乐 · 托管于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保持主仓轻量化秒级克隆）</sub></p>
 
 </div>
 
 ---
 
-## 一句话定位
+## 为什么值得先点一颗 ⭐ Star 收藏？
 
-**LCEDA AI PCB Studio** 是一套面向嘉立创 EDA 专业版 CLI（`lceda-pro`）与原生 `.eprj3` / `.epcb2` / RS-274X Gerber 文件的**AI 绘板工程规范 + 离线物理审计引擎 + 通用 3D PBR 审板工作台**。  
-它解决的核心问题是：用大模型驱动 EDA 自动画板时，**即使官方默认 DRC 报 0 错误，仍可能潜伏立创 C 编号幻觉、器件实体外框碰撞、2/4 层盘中孔、阻容穿线、空心铺铜和内电参考面信号污染**；本套件通过 Phase 0 芯片手册/料号预审、11 类确定性故障负对照与任意 2/4/6 层工程一键 3D 爆炸审板，把 AI 绘板收口到可量化复核的制造级交付。
+无论你是**日常用嘉立创 EDA 专业版画板的硬件工程师**，还是正在用 **Claude Code / Codex / Cursor / Antigravity / Trae** 探索 AI 绘板的开发者，这个仓库提供三件可以**直接拿来用在自己板子上**的零构建工具：
 
-## 你会拿到什么
-
-| 核心模块 | 开箱即用能力 |
+| 你日常会用到的场景 | 本套件开箱即用解决什么问题 |
 | :--- | :--- |
-| **1. 可跨宿主挂载的 AI 绘板 Skill** | `skills/lceda-ai-pcb-studio/` 提供 Phase 0–4 门禁、10 大反例红线、立创 C 编号在线反查与 2 次熔断规则；支持 `npx skills add` / Windows / macOS / Linux 一键接入 Antigravity、Codex、Claude Code、Cursor、Trae |
-| **2. 原生 `.epcb2` 物理深审 + 三态制造签核** | `tools/physics_audit.py` 与 `tools/eprj3_audit.py` 零构建直读 `.epcb2`（含删除墓碑重放）与 2/4/6 层 Gerber：自动核验 **实体外框碰撞（`COURTYARD_OVERLAP`）**、IPC-2152 载流、接点向外锐角、2/4L 盘中孔、阻容穿线、内电平面隔离、差分等长与 `G36*` 实心铺铜，严格输出 `PASS / FAIL / UNMEASURED` 三态裁决与 **11/11 负对照测试** |
-| **3. 任意 2/4/6 层工程一键 3D PBR + iBOM 审板台** | `tools/build_3d_studio.py` 与 `tools/gerber_to_pbr.py` 输入任意 `.epcb2` + Gerber ZIP，3 秒生成单文件 WebGL 审板 HTML：支持 1016-DPI 真实铜箔/阻焊/丝印贴图、**4 层内电铜皮滑块爆炸**、交互式焊接 iBOM、点击任意物理报错 3D 镜头自动飞抵定位 |
+| **1. 焊接与评审神器：3 秒给任意板卡出 3D 爆炸图 + 交互 iBOM** | 无需装 Node/Webpack，输入你自己的 2/4/6 层 `.eprj3` + Gerber ZIP，一行 Python 生成单文件交互 HTML：**1016-DPI 真实铜皮/阻焊/丝印 + 4 层内电滑块爆炸 + 四色阻焊切换 + 交互式焊接打卡 iBOM + 报错 3D 飞镜**，直接发同事或挂 GitHub Pages 浏览 |
+| **2. 投板前硬核体检：专抓官方 DRC = 0 却漏检的隐蔽废板雷区** | 零依赖直读原生 `.epcb2`（重放删除墓碑、解析 Layer 48 实体边界）与 2/4/6 层 Gerber：自动核验 **同层实体外框碰撞（`COURTYARD_OVERLAP`）、2/4L 盘中孔、阻容穿线、接点向外锐角、空心铺铜框（缺 `G36*`）、内电参考面信号污染、差分等长与功率铜皮/过孔阵**，严格输出 `PASS / FAIL / UNMEASURED` 三态裁决与 **11/11 负对照测试** |
+| **3. 跨宿主 AI 绘板 Skill：让大模型画板不再乱猜料号和烧板** | 一条命令挂载 `skills/lceda-ai-pcb-studio/` 到 Claude Code / Codex / Cursor / Antigravity / Trae，强制执行 Phase 0 芯片手册与立创 C 编号反查、焊盘极性复核、保存关闭独立重开回读及 2 次熔断规则 |
 
----
+### 10 秒在线试玩（免安装 / 免配置）
 
-## 10 秒在线体验（免安装 / 免配置）
-
-- **旗舰 6 层 100W USB-C PD 3.1 智能数控电源（V2 零碰撞重排版 · 95 器件 · 347 过孔 · 0-DRC）**：  
-  打开 [**PD100W SmartPower 6L 3D 爆炸审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html) — 将底部 **「层爆炸」滑块拉到 80%**，直观透视真实 Gerber 渲染的 **L1 功率岛 / In1 完整 PGND / In2 屏蔽高速与开尔文层 / In3 六分区电源内电 / In4 完整 GND / L6 底层高密控制面**；右侧核验 `外框碰撞 / 阻容穿线: 0 / 0`，点击 95 颗交互 iBOM 任意位号或 9 处非阻断 P1 提醒可一键 3D 飞镜定位。
+- **旗舰 6 层 100W USB-C PD 3.1 智能数控电源 V7（95 器件 · 292 过孔 · 614 泪滴 · `0 DRC / 0 P0 / 0 P1`）**：  
+  打开 [**PD100W SmartPower 6L 3D 爆炸审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html) — 把底部 **「层爆炸」滑块拉到 80%**，直观透视真实 Gerber 渲染的 **L1 功率岛 / In1 完整 PGND / In2 屏蔽高速与开尔文层 / In3 六分区电源内电 / In4 完整 GND / L6 底层控制面**，右侧核验 **几何筛查 PASS（`0 P0 / 0 P1 / 0 外框碰撞 / 0 阻容穿线 / 0 非 45°`）**、95 颗交互焊接 iBOM 与各功率网络铜皮面积。
 - **2 层 60×35mm 矩阵实板 & 工业白棚 9 幕交互展厅**：  
   打开 [**Matrix V2 通用审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_matrix_v2.html) 或 [**Studio V3 白棚 9 幕展厅**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html)，逐帧查看 `J1` Type-C 槽孔冲突 `DRC 6 → 0` 自愈、1016-DPI X 光铜箔剥层与四色阻焊 PBR 工艺切换。
 
@@ -78,33 +77,59 @@
 
 ---
 
-## 一、核心工程视觉实证（真实 6 层 + 2 层 `.eprj3` 与 1016-DPI Gerber 产出）
+## 一、双模型交叉实战（Gemini + Codex）：一块 6 层 100W PD 3.1 实板抓出的 7 类「0-DRC 隐蔽雷区」
+
+这套工具不是纸上谈兵。我们在同一块 **6 层 70×50mm 100W USB-C PD 3.1 智能数控电源（STM32G431 原生 UCPD + SC8815 + INA226，95 器件）** 上引入 **Google Gemini（Antigravity）+ OpenAI Codex 双模型交叉审计与人工复核**，真实拦下并修复了 7 类官方默认 DRC 根本查不出的硬件翻车点，历经 `V1 → V2 → V6r → V7` 收口至全零缺陷：
+
+| 迭代阶段 | 拦下的隐蔽工程雷区（官方 DRC = 0 漏检） | 实测修复动作与可核验结果 |
+| :---: | :--- | :--- |
+| **Phase 0** | **立创 C 编号幻觉**：AI 把 `75kΩ` 反馈电阻误写为 `C23244`（实际阻值 `768kΩ`，偏差 10 倍） | 经 `lceda-pro` 在线库实机反查替换为 `C23242`（`0603WAF7502T5E`），`TPS54302` 精确稳压 `5.066V` |
+| **原理图** | **3 页 A4 原理图 4 处跨线粘连短路**：`ENC_A↔ENC_B`、`PGND↔SNS1N`、`SC_BT1↔VBUS`、`BOOT0↔NRST` | 结合高清图目检与 `.esch2` 线图拓扑脚本逐一清零，官方 `easyeda-schematic-review` **0 P0 / 0 P1** |
+| **PCB V1** | **28V TVS 二极管极性反接**：`D1 (SMBJ28A)` 因原理图旋转角度反接，28V 上电将直接短路烧板 | PCB 焊盘级网络回读当场拦截翻转，二次确认 `D1.2(K)=VBUS / D1.1(A)=PGND` |
+| **V1 → V2** | **同层机械外框碰撞**：官方 DRC = 0 下 `D1 / RS1` 物理撞入 `ENC1` 编码器本体，背面阻容方向混杂 | 新增 `.epcb2` Layer 48 实体外框碰撞 P0 门禁 **`COURTYARD_OVERLAP`**（第 11 类负对照），重排全板 95 器件零碰撞网格 |
+| **V2** | **Layer 4 底层丝印双镜像反转**：批量设 `mirror: true` 触发 JLCEDA 底层自动镜像双重反转，Gerber 底面文字倒印 | 1016-DPI 底面实视光栅图目检当场拦截，改回 `mirror: false`，全板 95 枚位号左至右清晰可读 |
+| **V6r → V7**<br/>*(Codex 交叉审计)* | **SC8815 驱动电源 `VDRV` 悬空 & `C18` 回流 / `R8·R9` 阻值错误**：核查南芯手册发现 `SC_VDRV` 无直流来源、`C18.2` 误接 `AGND`、`R8/R9` 误用 `2.2 Ω` | 核算四管 450 kHz 栅极平均驱动电流 `8.28 mA` 后在原理图与 PCB 同步闭环：**`SC_VCC` 直供 `VDRV`、`C18.2/U2.12/13/R12.2` 归入 `PGND`、`R8/R9` 换 `C21189 0 Ω`、按实核属性修正 `22uF/25V` 与 `J1` 标识**，322/322 有效连接引脚 0 差异 |
+| **V6r → V7** | **晶振/反馈敏感回路过长、小锯齿折线与 0 泪滴**：原晶振线长 `26.5 mm`、`SC_FB` 跨开关铜区、`347` 过孔、`9` 处外向锐角 | 晶振 `Y1` 与 `C18/C19` 紧贴 `U1/U2`（晶振线长减半至 `14.1 mm`）、`R11/R12` 移至 `U2` 旁缩短 `SC_FB`、大电流与栅极线加粗、补齐 **614 枚原生泪滴**；最终独立重开 **官方严格 DRC = 0 · 物理深审 `0 P0 / 0 P1` · 过孔 `292` · 走线 `1014` · 3 组差分偏差 `0.001–0.004 mm`** |
+
+---
+
+## 二、视觉实证画廊（全部由真实 V7 6 层 + 2 层 `.eprj3` 与 1016-DPI Gerber 自动产出）
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Top.png" alt="Case 0 V2 6层 100W PD 3.1 顶层功率面" /><br/>
-      <b>Case 0 V2 顶层（6L 70×50mm）：100W 对称四管升降压功率岛 + 四角 M3 接地星环（0 外框碰撞 · 0-DRC）</b>
+      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Top_1016.png" alt="Case 0 V7 1016-DPI 顶层实板渲染" /><br/>
+      <b>Case 0 V7 顶层（1016-DPI Gerber）：大电流功率走廊加宽 + 614 枚原生泪滴 + 四角 M3 星环（0 DRC · 0 碰撞）</b>
     </td>
     <td width="50%" align="center">
-      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Bottom.png" alt="Case 0 V2 6层 100W PD 3.1 底层高密控制面" /><br/>
-      <b>Case 0 V2 底层：STM32G431 + SC8815 + INA226，60 颗阻容统一 0° 水平网格排布（95 器件 / 347 过孔）</b>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Zoom_Top_Input.png" alt="Case 0 V2 1016-DPI 顶层输入保护区局部核验" /><br/>
-      <b>1016-DPI 实板 Gerber 顶层放大：ENC1 / C1 / RS1 / D1 / C2 / C3 / Q1 / Q2 间距清晰、0 实体干涉</b>
-    </td>
-    <td width="50%" align="center">
-      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Zoom_Bot_Passives.png" alt="Case 0 V2 1016-DPI 底层阻容阵列与丝印局部核验" /><br/>
-      <b>1016-DPI 实板 Gerber 底层实视放大：U1–U5 与阻容整齐行列对齐，丝印 100% 左至右清晰可读</b>
+      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Bot_1016.png" alt="Case 0 V7 1016-DPI 底层实视渲染" /><br/>
+      <b>Case 0 V7 底层实视（1016-DPI Gerber）：Y1/C18/C19/R11/R12 贴芯布局 + 阻容整齐阵列 + 左至右可读丝印</b>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/pd100w_6l_physics_diag.svg" alt="Case 0 6层 2D 物理诊断 SVG" /><br/>
-      <b>6 层原生 .epcb2 物理深审 SVG：0 P0 / 0 外框碰撞 / 0 非 45° / 0 阻容穿线 / 3 组差分偏差 ≤ 0.13mm</b>
+      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Zoom_Top_Input.png" alt="Case 0 V7 顶层输入保护区局部放大" /><br/>
+      <b>1016-DPI 顶层局部放大：J1 / D1 / C1 / RS1 / ENC1 / Q1 / Q2 / L1 零干涉、实心铜廊与焊盘泪滴清晰可见</b>
+    </td>
+    <td width="50%" align="center">
+      <img src="cases/00_pd100w_smartpower_6l/docs/PCB_Zoom_Bot_Passives.png" alt="Case 0 V7 底层关键芯片与阻容局部放大" /><br/>
+      <b>1016-DPI 底层局部放大：U1–U5、Y1+C21/C22、C18/C19、R11/R12 与整齐阻容行列，丝印 0 压盘 0 反转</b>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="cases/00_pd100w_smartpower_6l/docs/V6r_Crystal_Decoupling_Compare.png" alt="晶振与去耦电容位置优化前后对照" /><br/>
+      <b>工程演进对照：晶振 Y1 线长 26.5→14.1mm、去耦 C18/C19 贴近 U2（21.4/10.0 → 1.80/2.68mm，0 过孔）</b>
+    </td>
+    <td width="50%" align="center">
+      <img src="cases/00_pd100w_smartpower_6l/docs/V6r_Routing_Compare.png" alt="三处关键信号走线简化与减孔前后对照" /><br/>
+      <b>走线治理对照：ADC_VBUS 缩至 52.1mm 避开电源铜区、SWDIO 3 孔减至 1 孔、BOOT0 消除绕板边折返</b>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/images/pd100w_6l_physics_diag.svg" alt="Case 0 V7 6层 2D 物理诊断 SVG" /><br/>
+      <b>6 层原生 .epcb2 物理深审 SVG：0 P0 / 0 P1 / 0 外框碰撞 / 0 锐角 / 0 非 45° / 差分偏差 ≤ 0.004mm</b>
     </td>
     <td width="50%" align="center">
       <img src="docs/images/v3_hero_white_explode.png" alt="1016-DPI 真实 Gerber 驱动多层爆炸透视" /><br/>
@@ -115,44 +140,23 @@
 
 ---
 
-## 二、系统架构与全链路数据流
+## 三、系统架构与全链路数据流
 
 ```mermaid
 flowchart LR
-    P0["Phase 0 芯片手册 + C编号反查<br/>HTML-First 交互预审签字"] --> S1["AI Agent Skill + lceda-pro CLI<br/>3页A4原理图联审 & 6层 0-DRC 落盘"]
+    P0["Phase 0 芯片手册 + C编号反查<br/>HTML-First 交互预审签字"] --> S1["AI Agent Skill + lceda-pro CLI<br/>3页A4原理图联审 & 6层 V7 0-DRC 落盘"]
     S1 --> A1["保存 → 关闭 → 独立重开回读<br/>eprj3_audit.py 2/4/6层三态签核"]
-    S1 --> P1["physics_audit.py 原生 .epcb2 解析<br/>外框碰撞 / IPC-2152 / 锐角 / 盘中孔 / 穿阻容 / 内电 / 差分"]
+    S1 --> P1["physics_audit.py 原生 .epcb2 解析<br/>外框碰撞 / 线段与铜皮载流 / 锐角 / 盘中孔 / 穿阻容 / 内电 / 差分"]
     A1 --> F1["11 类确定性故障注入守卫<br/>打破循环论证 · 杜绝假绿灯"]
     P1 --> B3["build_3d_studio.py 通用生成器<br/>任意 2/4/6 层 3 秒产出 3D PBR + iBOM + 飞镜"]
     A1 --> R1["gerber_to_pbr.py 1016-DPI 光栅化<br/>实板贴图 + 纯 DSP 无版权视频渲染"]
 ```
 
-| 能力维度 | 裸大模型直写 CLI | **LCEDA AI PCB Studio (v2.2)** |
-| :--- | :--- | :--- |
-| **Phase 0 防幻觉** | 跳过手册直接写 `.eprj3`，错脚与错料号靠肉眼碰运气 | 原厂手册摘录 + **立创 C 编号在线反查 + 交互式单文件 HTML 预审** |
-| **高复杂多层落地** | 仅覆盖简单双面板 Demo | **已实测落地 6 层 70×50mm 100W PD 3.1 数控电源**（95 器件 / 347 过孔 / 4 内电层 / 官方严格 DRC 0 错误） |
-| **底层 `.epcb2` 物理与结构深审** | 只看官方 DRC = 0，漏检外框干涉、载流、盘中孔、穿阻容与空心铜皮 | **零依赖多区段 `.epcb2` 解析**（含墓碑重放与 Layer 48 实体外框解析）：外框碰撞、IPC-2152、锐角、盘中孔、穿阻容、内电隔离、差分偏差 + 2D 诊断 SVG |
-| **反循环论证守卫** | 自洽脚本容易虚报 `PASS` | 严格 **`PASS / FAIL / UNMEASURED`** 三态裁决 + **11 类确定性故障注入（11/11 拦截）** + 保存关闭独立重开回读 |
-| **3D 审板与装配交付** | 只有纯文本 JSON 坐标日志 | **一条命令输入任意 2/4/6 层 `.eprj3` + Gerber ZIP → 3 秒产出 3D PBR 爆炸审板台 + 交互 iBOM + 报错飞镜** |
-
 ---
 
-## 三、真实工程打磨实录（Human-in-the-Loop）
+## 四、30 秒用在你自己的嘉立创板子上（零 Node / 零编译依赖）
 
-仓库里的每一条门禁规则和审计逻辑，都源自用 AI 驱动 `lceda-pro` 做真实 2 层与 6 层板卡时的现场踩坑与迭代：
-
-1. **立创 C 编号幻觉与 28V TVS 极性反接拦截**：生成 6 层板 `TPS54302` 28V→5V 辅助电源时，AI 曾把 `75kΩ` 反馈电阻误记为 `C23244`（实为 `768kΩ`），经 `lceda-pro` 在线库反查当场纠正为 `C23242`（实算稳压 `5.066V`）；导入 PCB 后的焊盘级网络回读又拦截了 `D1 (SMBJ28A)` 因原理图旋转导致的阳极/阴极反接，避免 28V 上电直烧电源。
-2. **3 页 A4 原理图拓扑纠错**：95 器件 / 346 引脚绘制完成后，结合高清 PNG 目检与 `.esch2` 导线交叉拓扑脚本查出 4 处跨线粘连短路（`ENC_A↔ENC_B`、`PGND↔SNS1N`、`SC_BT1↔VBUS`、`BOOT0↔NRST`），逐一修复并通过官方 `easyeda-schematic-review` **0 P0 / 0 P1**。
-3. **V1 → V2 机械外框碰撞与背面丝印双镜像重构（v2.2.0 核心升级）**：
-   - 首版 6 层板虽已通过官方严格 DRC（`681 → 0`），但人工放大切片复核暴露三类典型“0-DRC 工程缺陷”：① 顶层 `D1` 与 `RS1` 物理撞入 `ENC1` 编码器本体外框；② 底层阻容方向 `0°/90°` 混杂且多处外框贴边；③ 批量设置底面位号 `mirror: true` 触发了 JLCEDA 底层自动镜像的**双重反转**，导致底层 Gerber 丝印反向。
-   - 据此在 `tools/physics_audit.py` 新增基于 `.epcb2` Layer 48 实体路径解析的 **P0 阻断门禁 `COURTYARD_OVERLAP`**（并入第 11 类负对照）；重构全板 V2 布局（`D1` 移至 `J1` 下方距 `ENC1` `17 mm`、底层 60 颗阻容统一 `0°` 水平矩阵排列、95/95 枚无重叠 0° 丝印、修正 `mirror: false`），并在 **1016-DPI 底层实视 Gerber 光栅图**上逐字核验清晰可读，同时保持独立重开官方严格 DRC = 0（P1 警告进一步从 `16 → 9`，差分/开尔文偏差收敛至 `0.100–0.122 mm`）。
-4. **CLI 落盘可靠性与 M3 星形孔误报治理**：针对 `lceda-pro v4.1.128` 无头模式的真实特性，固化「保存 → 关闭 → 独立新会话重开 → 回读严格 DRC」信任链、`.epcb2` 墓碑日志重放、`G36*` 实心铺铜核验及 M3 接地 8 孔星形辐射孔豁免规则。
-
----
-
-## 四、1 分钟快速上手与 Skill 安装
-
-### 1. 克隆并运行全部 7 项自动化验证（零 Node / 零编译依赖）
+### 1. 克隆仓库并跑通全部 7 项自动化回归
 
 ```bash
 git clone https://github.com/xysx90301-code/lceda-ai-pcb-studio.git
@@ -163,20 +167,21 @@ python tools/check_no_secrets.py
 python tools/verify_cases.py --case all
 ```
 
-### 2. 给任意 2/4/6 层 `.eprj3` 板卡一键产出 3D PBR 审板台与 2D 物理诊断
+### 2. 给任意 2/4/6 层 `.eprj3` 工程一键产出 3D 审板台与物理诊断
 
 ```bash
-# 旗舰 6 层板一键生成 4 内电爆炸 3D PBR + 95 器件交互 iBOM 审板台
+# 方式 A：对内置 6 层 V7 旗舰板一键生成 4 内电爆炸 3D PBR + 95 器件交互 iBOM 审板台
 python tools/build_3d_studio.py --case cases/00_pd100w_smartpower_6l --out tmp/pd100w_6l_review.html
 
-# 输出原生 .epcb2 物理与实体外框碰撞深审 JSON + 2D 诊断 SVG
-python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --svg tmp/pd100w_diag.svg --strict
+# 方式 B：直接用在你自己的嘉立创专业版工程与 Gerber ZIP 上！
+python tools/build_3d_studio.py --epcb2 /path/to/PCB1.epcb2 --gerber /path/to/Gerber.zip --out tmp/my_board_3d.html
+python tools/physics_audit.py --epcb2 /path/to/PCB1.epcb2 --svg tmp/my_board_diag.svg --strict
 
 # 启动本地展厅导航站
 python tools/studio_server.py
 ```
 
-### 3. 一键安装为 AI Agent Skill（任选一种）
+### 3. 一键挂载为 AI Agent Skill（任选一种）
 
 ```bash
 # 方式 A：npx skills 跨宿主一键安装（Claude Code / Codex / Cursor / Windsurf / Trae）
@@ -201,22 +206,32 @@ curl -fsSL https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/
 
 | 案例编号 | 覆盖维度与工程对象 | 运行命令 | 实测预期结果 |
 | :---: | :--- | :--- | :--- |
-| **Case 0** | **6 层 70×50mm 100W USB-C PD 3.1 智能数控电源 V2**（`PD100W_SmartPower_6L` · 95 器件 / 347 过孔 / 4 内电层 / 0 外框碰撞 / 官方 DRC `681→0` / 3 页原理图 0 P0·0 P1） | `python tools/verify_cases.py --case pd100w_6l` | `[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L .eprj3 + Gerber (G36 GTL=20/GBL=13/G1=1/G3=6/G4=1, vias=347), 95 comps, 0 P0 / 0 courtyard_overlap / 0 non45 / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew (INA_SP=0.1mm, SNS1P=0.121mm, USB_DP=0.122mm), 6L 4-inner-plane 3D studio verified.` |
+| **Case 0** | **6 层 70×50mm 100W USB-C PD 3.1 智能数控电源 V7**（`PD100W_SmartPower_6L` · 95 器件 / 292 过孔 / 614 泪滴 / 4 内电层 / 官方严格 DRC `681→0` / 3 页原理图 0 P0·0 P1 / `0 P0 · 0 P1` 物理深审） | `python tools/verify_cases.py --case pd100w_6l` | `[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L V7 .eprj3 + Gerber (G36 GTL=158/GBL=354/G1=1/G3=6/G4=1, vias=292, teardrops=614), 95 comps, 0 P0 / 0 P1 / 0 courtyard_overlap / 0 non45 / 0 acute / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew (INA_SP=0.001mm, SNS1P=0.001mm, USB_DP=0.004mm), 6L 4-inner-plane 3D studio verified.` |
 | **Case 1** | **2 层 60×35mm 矩阵实板**（`BREATH_555_MATRIX_V2` · 真实 `DRC 6→0` 自愈 + 官方原理图审查 0 P0/0 P1 + 7 层 1016-DPI PBR） | `python tools/verify_cases.py --case matrix_v2` | `[PASS] Case 1 (matrix_v2): 60.0x35.0mm 2L .eprj3 + Gerber (G36 Top=5/Bot=1, vias=71), DRC 6->0 (passed), 57 comps, matrix_pitch=[4.8, 4.8, 4.8]mm, via_in_pad=0, non45=0, 7x 2400x1400 PBR textures.` |
 | **Case 2** | **2 层 52×45mm 环形实板**（`BREATH_555_V1` · 127 过孔 + Gerber/BOM/PnP + Phase 0 HTML） | `python tools/verify_cases.py --case ring_v1` | `[PASS] Case 2 (ring_v1): 52.0x45.0mm 2L .eprj3 + Gerber (G36 Top=14/Bot=2, vias=127), BOM (29 rows) & PnP (57 rows) + Phase 0 HTML verified.` |
 | **Case 3** | **CAM 与三态故障注入守卫（5/5 负对照）**：剥离 `G36*` 空铜皮、缺 `.GKO`、非 45° 线、2L 盘中孔、缺 BOM 强制 `UNMEASURED` | `python tools/verify_cases.py --case fault_guard` | `[PASS] Case 3 (fault_guard): 5/5 CAM & tri-state negative controls verified.` |
-| **Case 4** | **1016-DPI RS-274X Gerber → 7 层 PBR 实时光栅化**（任意 `.GKO` 板框自动识别） | `python tools/verify_cases.py --case gerber_pbr` | `[PASS] Case 4 (gerber_pbr): live 1016-DPI rasterization succeeded -> 2400x1400 px, 7 PBR masks + composite preview, drill_hits=154.` |
-| **Case 5** | **原生 `.epcb2` 物理与外框碰撞故障注入（6/6，累计 11/11 负对照）**：IPC-2152 载流超限、内电层信号污染、接点向外锐角、阻容穿线、差分偏差、**实体外框碰撞 `COURTYARD_OVERLAP`** | `python tools/verify_cases.py --case physics_guard` | `[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 6/6 injected physics/courtyard faults caught + SVG diagnostic verified.` |
-| **Case 6** | **通用任意板卡 3D PBR + iBOM HTML 生成器端到端实测** | `python tools/verify_cases.py --case studio_gen` | `[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated (..., 57 3D comps, 71 vias, verdict=PASS).` |
+| **Case 4** | **1016-DPI RS-274X Gerber → 7 层 PBR 实时光栅化**（任意 `.GKO` 板框自动识别 + 多轮廓内孔填充） | `python tools/verify_cases.py --case gerber_pbr` | `[PASS] Case 4 (gerber_pbr): live 1016-DPI rasterization succeeded -> 2400x1400 px, 7 PBR masks + composite preview, drill_hits=154.` |
+| **Case 5** | **原生 `.epcb2` 物理与外框碰撞故障注入（6/6，累计 11/11 负对照）**：载流超限、内电层信号污染、接点向外锐角、阻容穿线、差分偏差、**实体外框碰撞 `COURTYARD_OVERLAP`（含边界与跨面单测）** | `python tools/verify_cases.py --case physics_guard` | `[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 6/6 injected physics faults caught + SVG verified.` |
+| **Case 6** | **通用任意板卡 3D PBR + iBOM HTML 生成器端到端实测**（含多轮廓空洞光栅与 XSS 转义测试） | `python tools/verify_cases.py --case studio_gen` | `[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated (..., 57 3D comps, 71 vias, verdict=PASS).` |
 
 ---
 
 ## 六、评委核验索引与诚实边界
 
-- **加权目标验收表（实测完成度 `95%`，严格三态）**：[**ACCEPTANCE.md**](ACCEPTANCE.md)（P0 `85% / 85%` 全额达成，P1 `10% / 15%` 已达成含 6 层旗舰板 G7，余下 5% 如实标 `UNMEASURED`）
-- **多厂商大模型实测兼容矩阵**：[**docs/multi_model_eval.md**](docs/multi_model_eval.md)（当前覆盖 Google Gemini 与 OpenAI Codex 2 家厂商实测）
-- **诚实局限与工程边界声明**：[**docs/limitations.md**](docs/limitations.md)（明确标注实物上电测试与其余大模型厂商的 `UNMEASURED` 状态、Case 0 V2 的 9 处非阻断 P1 提醒及 6 层树脂塞孔豁免规则）
+- **加权目标验收表（实测完成度 `95%`，严格三态）**：[**ACCEPTANCE.md**](ACCEPTANCE.md)（P0 `85% / 85%` 全额达成，P1 `10% / 15%` 已达成含 6 层旗舰板 V7，余下 5% 如实标 `UNMEASURED`）
+- **双模型交叉复核与独立体检记录**：[**docs/review_v2_2.md**](docs/review_v2_2.md) · [**docs/multi_model_eval.md**](docs/multi_model_eval.md)（完整记录 Google Gemini + OpenAI Codex 双模型实测、独立第三方 Skill 交叉检查与待实测项）
+- **诚实局限与工程边界声明**：[**docs/limitations.md**](docs/limitations.md)（明确标注实物上电温升、5 A 整路径实测、6 层 U1.49 7 处盘中孔树脂塞孔确认、J1 20V / C4·C5·C7 25V 降额选型与晶振负载电容实测的 `UNMEASURED` 边界，绝不虚标）
 - **演示成片与纯 DSP 重渲**：76.8s 1080p 视频归档于独立 [**`media`**](https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media) 分支；本地无版权重渲运行 `python tools/render_studio_video.py`。
+
+<details>
+<summary><b>English Summary — Quick Overview for International Hardware &amp; AI Developers</b></summary>
+
+**LCEDA AI PCB Studio** is an open-source, zero-build engineering toolkit and cross-host AI Agent Skill for **EasyEDA Pro / JLCEDA Pro (`lceda-pro` CLI)**.
+- **3-Second 3D PBR + Interactive iBOM for Any `.epcb2` + Gerber ZIP**: Run `python tools/build_3d_studio.py --epcb2 PCB1.epcb2 --gerber Gerber.zip --out review.html` to generate a single-file WebGL 3D exploded workbench with 1016-DPI real copper/mask/silkscreen textures, inner-layer explosion, interactive soldering iBOM, and click-to-fly audit beacons.
+- **Native `.epcb2` Physics &amp; Courtyard Auditor (`tools/physics_audit.py`)**: Catches hidden "0-DRC dead board" defects missed by default EDA DRC — including same-side physical courtyard collisions (`COURTYARD_OVERLAP`), 2L/4L Via-in-Pad, passive passthrough traces, outward acute acid traps, inner-plane signal contamination, empty `G36*` copper pours, and differential/Kelvin skew, validated by **11/11 deterministic negative-control fault-injection tests**.
+- **Flagship 6-Layer 100W USB-C PD 3.1 Reference Board (`Case 0 V7`)**: `70 × 50 mm`, 95 components, 292 vias, 614 native teardrops, 4 inner planes, independent reopen official strict DRC = `0`, `0 P0 / 0 P1` physics findings, and `0.001–0.004 mm` differential/Kelvin length matching.
+
+</details>
 
 ---
 
@@ -226,31 +241,31 @@ curl -fsSL https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/
 lceda-ai-pcb-studio/
 ├── README.md                              # 项目主文档（含 #嘉立创EDA AI生态热身赛）
 ├── ACCEPTANCE.md                          # 加权目标验收表（95% 实测达成 · 三态裁决）
-├── CHANGELOG.md                           # 版本演进记录（v1.0.0 → v2.2.0）
-├── .github/workflows/ci.yml               # Python 3.11 / 3.12 自动回归 + 6L/2L 物理审计 CI
+├── CHANGELOG.md                           # 版本演进记录（v1.0.0 → v2.3.0）
+├── .github/workflows/ci.yml               # Python 3.11 / 3.12 自动回归 + 6L/2L 物理审计 CI（Actions v6）
 ├── scripts/                               # Windows / macOS / Linux 一键安装 Skill 脚本
 ├── skills/lceda-ai-pcb-studio/            # 可挂载 AI Agent Skill、知识库与 4 阶段提示词模板
 ├── tools/
 │   ├── eprj3_audit.py                     # 2/4/6 层 .eprj3 / Gerber / BOM / PnP 三态制造签核器
-│   ├── physics_audit.py                   # 原生 .epcb2 解析 + 外框碰撞/IPC-2152/锐角/穿阻容/内电/差分 + SVG
+│   ├── physics_audit.py                   # 原生 .epcb2 解析 + 外框碰撞/铜皮与线段载流/锐角/穿阻容/内电/差分 + SVG
 │   ├── build_3d_studio.py                 # 任意 2/4/6 层板卡 3 秒产出 3D PBR 四内电爆炸 + iBOM + 报错飞镜
-│   ├── gerber_to_pbr.py                   # 通用 RS-274X Gerber -> 1016-DPI PBR 贴图光栅化器
-│   ├── verify_cases.py                    # 7 项自动化测试案例（含 6L 旗舰板与 11 类故障注入负对照）
+│   ├── gerber_to_pbr.py                   # 通用 RS-274X Gerber -> 1016-DPI PBR 贴图光栅化器（支持多轮廓内孔）
+│   ├── verify_cases.py                    # 7 项自动化测试案例（含 6L V7 旗舰板与 11 类故障注入负对照）
 │   ├── studio_server.py                   # 零配置本地展厅服务器
 │   ├── render_studio_video.py             # 纯 Python DSP 125 BPM 无版权配乐 + Chrome CDP 1080p 渲染器
 │   └── check_no_secrets.py                # 仓库隐私/密钥/本机绝对路径扫描（接入 CI）
-├── studio/                                # GitHub Pages 线上交互展厅（含 6 层旗舰板 4 内电爆炸审板台）
+├── studio/                                # GitHub Pages 线上交互展厅（含 6 层 V7 4 内电爆炸审板台）
 ├── cases/
-│   ├── 00_pd100w_smartpower_6l/           # 旗舰 6 层 70×50mm 100W USB-C PD 3.1 智能数控电源 V2（0-DRC · 0 碰撞）
+│   ├── 00_pd100w_smartpower_6l/           # 旗舰 6 层 70×50mm 100W USB-C PD 3.1 智能数控电源 V7（0 DRC · 0 P0 · 0 P1）
 │   ├── 01_breath555_matrix_v2/            # 2 层 60×35mm 矩阵实板（DRC 6→0 自愈 + 1016-DPI PBR）
 │   ├── 02_breath555_ring_v1/              # 2 层 52×45mm 环形实板（127 过孔 + Phase 0 HTML）
 │   └── 04_fault_injection_guard/          # 11 类确定性 CAM & 物理/外框碰撞负对照守卫
-└── docs/                                  # 展示图、6L/2L 2D 物理诊断 SVG、多模型矩阵与局限性声明
+└── docs/                                  # 展示图、6L/2L 2D 物理诊断 SVG、双模型复核与局限性声明
 ```
 
 | 交付物 | 路径 | SHA-256 |
 | :--- | :--- | :--- |
-| **Case 0 V2 制造 Gerber（6L 70×50mm 100W PD 3.1）** | `cases/00_pd100w_smartpower_6l/outputs/PD100W_SmartPower_6L_Gerber.zip` | `C8445392798CE827BA5287272B2D60D2968D58C2F613ABE496D6BCB0852D79BD` |
+| **Case 0 V7 制造 Gerber（6L 70×50mm 100W PD 3.1）** | `cases/00_pd100w_smartpower_6l/outputs/PD100W_SmartPower_6L_Gerber.zip` | `86FADF205222EDDFE66FF4ADF05C3DA430C67088D2F43938A2AEA20CADE9D9F5` |
 | Case 1 制造 Gerber（2L 60×35mm 矩阵板） | `cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Gerber.zip` | `5060617385E105486FD18789588414AB188CADCD1CB3AAB3E33E36C3E31689A9` |
 | Case 2 制造 Gerber（2L 52×45mm 环形板） | `cases/02_breath555_ring_v1/outputs/BREATH_555_V1_Gerber.zip` | `D1F5E581AAA42C96BE4B58BA0D6070BC965B1F6B64D3C7BF7C75A19BE19D8848` |
 
@@ -258,6 +273,7 @@ lceda-ai-pcb-studio/
 
 <div align="center">
 
-**#嘉立创EDA AI生态热身赛** · MIT License · 欢迎 Star、Fork 与提交真实板卡反馈
+**如果这套「AI 绘板防呆 Skill + 原生 `.epcb2` 物理深审 + 3 秒通用 3D PBR / iBOM 审板台」对你的硬件开发有帮助，欢迎点一颗 ⭐ Star 收藏！**  
+**#嘉立创EDA AI生态热身赛** · MIT License
 
 </div>

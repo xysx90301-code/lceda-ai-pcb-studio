@@ -29,3 +29,10 @@ python tools/gerber_to_pbr.py --gerber <your_gerber.zip> --out tmp/model_pbr_che
 ```
 
 4. **记录真实字段**：在表中登记「厂商名称 / 确切模型版本号 / 宿主平台 / 命令输出原文 / 失败与修复次数 / Gerber SHA-256」，通过全部门禁后方可记为 `PASS`。
+
+
+## 2026-12-27 Codex + Antigravity 双模型交叉实测（v2.2.0 → v2.3.0）
+
+- **OpenAI Codex 独立复核与 V6r/V7 深化**：以 `3622ae1` 为基线，完成全仓工具链代码审计（修正 R 格式板框、多轮廓 Gerber 空洞光栅、3D 包络双旋转、XSS 转义与 Actions v6）、两套独立第三方 Skill 交叉体检（见 [`review_v2_2.md`](review_v2_2.md)），并对照南芯 `SC8815` 官方手册在 Case 0 6 层板上揪出 `SC_VDRV` 无直流来源、`C18.2` 回流地与 `R8/R9` 阻值缺陷，同时将晶振 `Y1`、去耦 `C18/C19`、反馈 `R11/R12` 移近芯片并加粗功率/驱动线。
+- **Google Gemini（Antigravity）接棒 V7 闭环与验收**：修复 V7 遗留的最后 4 处几何净距/45° 角问题，经嘉立创 EDA 专业版 `v4.1.128` CLI 完成 16 块铺铜重建、独立重开官方严格 PCB DRC = 0（8 组全 0）、3 页原理图官方审查 0 P0 / 0 P1、322 有效连接引脚 0 差异交叉校验、1016-DPI 正反面放大图目检与 7/7 自动化回归（Case 0 V7 达成 `0 P0 / 0 P1`、`292` 过孔、`614` 原生泪滴、`0.001–0.004 mm` 差分偏差，Gerber SHA-256 `86FADF20...ADE9D9F5`）。
+- **诚实边界**：其余厂商模型（Anthropic / DeepSeek / Qwen）与实物样机上电温升仍诚实标注为 `UNMEASURED`。

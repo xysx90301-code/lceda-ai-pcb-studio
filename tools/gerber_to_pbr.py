@@ -138,6 +138,7 @@ class BoardRasterizer:
         cur_x = cur_y = 0.0
         interp = 1
         in_region = False
+        contours: list[np.ndarray] = []
         region_pts: list[tuple[float, float]] = []
         color = 255
 
@@ -201,12 +202,16 @@ class BoardRasterizer:
                     if gc in (1, 2, 3):
                         interp = gc
                     elif gc == 36:
+                        contours.clear()
                         in_region = True
                         region_pts = []
                     elif gc == 37:
                         if len(region_pts) >= 3:
                             pts = np.array([self.mm_to_px(px, py) for px, py in region_pts], np.int32)
-                            cv2.fillPoly(img, [pts], color)
+                            contours.append(pts)
+                        # Fill all contours together so nested cutouts retain their previous pixels.
+                        if contours:
+                            cv2.fillPoly(img, contours, color)
                         in_region = False
                         region_pts = []
 
@@ -229,7 +234,7 @@ class BoardRasterizer:
                     if dcode == 2:
                         if len(region_pts) >= 3:
                             pts = np.array([self.mm_to_px(px, py) for px, py in region_pts], np.int32)
-                            cv2.fillPoly(img, [pts], color)
+                            contours.append(pts)
                         region_pts = [(nx, ny)]
                     elif dcode == 1 or (dcode is None and coords):
                         if not region_pts:

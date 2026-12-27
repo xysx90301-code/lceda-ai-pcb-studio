@@ -90,7 +90,7 @@ Run the included verification and 3D visualization tools directly from repositor
 # Audit any board case directory (2L/4L/6L .eprj3 + Gerber ZIP + BOM/PnP) with tri-state output
 python tools/eprj3_audit.py --case cases/00_pd100w_smartpower_6l --expect-layers 6 --strict
 
-# Run native .epcb2 physical, IPC-2152 & mechanical courtyard collision audit (+ 2D SVG map)
+# Run native .epcb2 physical, IPC-2221 trace screening & mechanical courtyard collision audit (+ 2D SVG map)
 python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --svg tmp/diag.svg --strict
 
 # Generate single-file interactive WebGL 3D PBR + 4-inner-plane explosion + iBOM Studio HTML
@@ -107,3 +107,6 @@ Additional references in `references/`:
 - `references/knowledge_base.md` — Full 5-step methodology, 10 anti-patterns, JLCPCB economy bounds, and CLI quirks.
 - `references/prompt_templates.md` — Copy-ready 4-stage prompts (Phase 0 HTML → Schematic → PCB Phase 1–4 → Audit/Fix).
 - `references/video_production_guide.md` — Official `pcb_RayTracerEngine` + Three.js PBR deterministic demo video workflow.
+
+
+The legacy JSON key `power_rails_ipc2152` contains an IPC-2221 trace estimate. Check `path_status` separately. A pour outline is a design envelope. Parallel via sums assume equal sharing. Verify copper necks and temperature rise before making a current rating claim.

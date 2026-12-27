@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>原理图审查报告 · sch_review_final</title>
+<title>原理图审查报告 · sch_review</title>
 <style>/* EasyEDA schematic review report — layout, theme, print */
 :root {
   color-scheme: light dark;
@@ -387,7 +387,7 @@ a { color: var(--accent); }
       <h1 class="verdict p2"><span class="verdict-icon" aria-hidden="true">i</span><span>未发现阻断或严重问题，有 <b>17</b> 个中等问题建议处理</span></h1>
       <div class="sev-bar" role="img" aria-label="级别: 30"><span class="p2" style="flex-grow:17" title="P2 中等 17"></span><span class="p3" style="flex-grow:13" title="P3 建议 13"></span></div>
     <ul class="sev-legend"><li class="p0"><i></i>P0 阻断 <b>0</b></li><li class="p1"><i></i>P1 严重 <b>0</b></li><li class="p2"><i></i>P2 中等 <b>17</b></li><li class="p3"><i></i>P3 建议 <b>13</b></li><li class="open"><i></i>待确认 <b>1</b></li></ul>
-      <dl class="meta"><div><dt>项目</dt><dd>/PD100W_SmartPower_6L</dd></div><div><dt>图页</dt><dd>Schematic1</dd></div><div><dt>模式</dt><dd>快速</dd></div><div><dt>生成时间</dt><dd>2026/12/26 14:19:52</dd></div><div><dt>审查用时</dt><dd>1m4s</dd></div><div><dt>Token 消耗</dt><dd>未知</dd></div></dl>
+      <dl class="meta"><div><dt>项目</dt><dd>/PD100W_SmartPower_6L</dd></div><div><dt>图页</dt><dd>Schematic1</dd></div><div><dt>模式</dt><dd>快速</dd></div><div><dt>生成时间</dt><dd>2026/12/27 19:44:32</dd></div><div><dt>审查用时</dt><dd>14.5s</dd></div><div><dt>Token 消耗</dt><dd>未知</dd></div></dl>
       <nav class="jumps"><a href="#findings">问题清单</a><a href="#questions">待确认问题</a><a href="#limits">审查限制</a><a href="#coverage">审查覆盖</a><a href="#appendix">附录</a></nav>
       <p class="disclaimer">⚠ 本报告不替代人工评审与 EDA DRC</p>
       
@@ -1268,327 +1268,24 @@ a { color: var(--accent); }
     <div class="limits-grid"><div class="card limit-item"><h3>数据手册与器件参数</h3><p>引脚定义、时序、ESD 等级、耐压/额定电流/热阻、容差、替代料</p></div><div class="card limit-item"><h3>计算与降额</h3><p>电压/电流/热降额、功率预算、运放增益与摆率、噪声、晶振负载电容</p></div><div class="card limit-item"><h3>PCB 布局与结构</h3><p>布线与线宽、爬电距离、散热、阻抗与等长、测试点遮挡</p></div><div class="card limit-item"><h3>安规、EMC 与认证</h3><p>浪涌等级、隔离、接地、阻燃与材料等级</p></div></div>
     <p class="limits-note">完整检查面见 references/review-checklist.md 中标记 [M] / [L] 的条目；未报告不代表无风险。</p></section>
   <section class="section" id="appendix"><h2>附录</h2>
-    <details class="card details-card"><summary>模型统计 · 95 器件 / 61 网络 / 346 引脚</summary>
+    <details class="card details-card"><summary>模型统计 · 95 器件 / 60 网络 / 346 引脚</summary>
       <div class="details-body"><table class="kv-table"><tbody><tr><th>mode</th><td class="mono">cli</td></tr><tr><th>project</th><td class="mono">/PD100W_SmartPower_6L</td></tr><tr><th>schematic</th><td class="mono">Schematic1</td></tr><tr><th>netlistType</th><td class="mono">JLCEDA</td></tr><tr><th>netlistVersion</th><td class="mono">2.0.0</td></tr></tbody></table></div>
     </details>
     <details class="card details-card"><summary>覆盖明细 · 跳过规则 0</summary>
       <div class="details-body"><p class="muted">—</p></div>
     </details>
-    <details class="card details-card"><summary>DRC 原始结果 (2)</summary>
-      <div class="details-body"><pre>[
-  {
-    &quot;type&quot;: &quot;warn&quot;,
-    &quot;rule&quot;: &quot;ATTRMATCHCODE&quot;,
-    &quot;primitives&quot;: [
-      {
-        &quot;primitiveId&quot;: &quot;ffe0e2e9d68a7b78&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;J1($1I2)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;2f3c25b39d266581&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C1($1I20)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;3b71a279d85fba42&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C2($1I23)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;be18f265420fd321&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C3($1I26)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;51da99e2a4d3a331&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;RS1($1I29)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;5b2c08d75610cac2&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R31($1I32)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;ea67b141fd1e4124&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R32($1I35)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;288054ed19dc4785&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;L1($1I56)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;9fec2a6aeefb2c03&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R1($1I67)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;dba1be6906f80d42&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R2($1I70)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;aacd9298cdb59895&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R3($1I73)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;ba14f530c4847009&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R4($1I76)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;837693a8e17209d0&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C4($1I79)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;3f3d8eaea8cc9066&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C5($1I82)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;7e9f3cac742b003c&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C6($1I85)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;9b4e8052d64520bb&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;RS2($1I88)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;3839d2a6909ef90f&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C7($1I91)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;4162db5fb4ca4948&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;U4($1I99)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;762657551fc35463&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C8($1I105)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;a391a9817dcba7e4&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C9($1I108)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;90905e6251066089&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;L2($1I114)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;7f82b27d11b0d228&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R6($1I117)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;3c0c766c1ae31fac&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R7($1I120)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;d88ff86799888d67&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;C11($1I123)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;bcc08a70254d9bf6&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;U5($1I126)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;61746f6fd4518163&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;FB1($1I140)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;995ba82b1f9ae966&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R8($1I146)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;bfd2a103a87855a7&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R9($1I149)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;63dc307fe9c6f34b&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R11($1I189)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;40961be84ad4d1e6&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R12($1I192)&quot;
-      }
-    ]
-  },
-  {
-    &quot;type&quot;: &quot;warn&quot;,
-    &quot;rule&quot;: &quot;ATTRMATCHCODE&quot;,
-    &quot;primitives&quot;: [
-      {
-        &quot;primitiveId&quot;: &quot;764b80950b9e1c24&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R33($1I195)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;6ca962e8e3fb297f&quot;,
-        &quot;sheet&quot;: &quot;c9621a6ce87ba41a&quot;,
-        &quot;name&quot;: &quot;R10($1I204)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;2c7e16fe1786e60f&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;SW1($2I13)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;b8ba25ffd01a498f&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R13($2I16)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;72ee8264502425e0&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;SW2($2I19)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;6b2634bd8bb5b856&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R14($2I22)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;a6d53a56d6b1a0bb&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R15($2I46)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;c016e46acf364115&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R16($2I49)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;b67b10feb83742d7&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R17($2I52)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;edc777fc904725c3&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R18($2I55)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;3206ed5a3f6234e7&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;J4($2I58)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;eef843b5b935e62e&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R19($2I63)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;7970107ecd3d01e3&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R20($2I66)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;80a750b918703ab4&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R21($2I72)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;f9e3e8cb69c476a4&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R22($2I75)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;99a79705d1280796&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;R23($2I81)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;30f4c3f90c53b278&quot;,
-        &quot;sheet&quot;: &quot;0975121535e04305&quot;,
-        &quot;name&quot;: &quot;RT1($2I84)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;5da988f00e84fe70&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R24($3I16)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;087778cbe64fd7fc&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R25($3I19)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;e4d7094b4bf37e6e&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;J3($3I25)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;12bf1ee4bd3bceeb&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;ENC1($3I30)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;e0f6be3f5388152a&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R26($3I38)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;efddd40371f80a71&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R27($3I41)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;ea979074b2c6db4b&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R28($3I44)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;db0f8f9cf5e96039&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R29($3I53)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;21af58677c944c18&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;LED1($3I56)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;773ce40e53e73527&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;R30($3I59)&quot;
-      },
-      {
-        &quot;primitiveId&quot;: &quot;0a8c771b92104f64&quot;,
-        &quot;sheet&quot;: &quot;4c61d50e1e320e9d&quot;,
-        &quot;name&quot;: &quot;LED2($3I62)&quot;
-      }
-    ]
-  }
-]</pre></div>
+    <details class="card details-card"><summary>DRC 原始结果 (0)</summary>
+      <div class="details-body"><pre>[]</pre></div>
     </details>
     <details class="card details-card"><summary>文件清单 · 10 个文件 + 11 张截图</summary>
-      <div class="details-body"><table class="kv-table"><thead><tr><th>路径</th><th>大小</th><th>SHA-256</th></tr></thead><tbody><tr><td class="mono">design.enet</td><td class="num">304534</td><td class="mono">ad092545c7f3</td></tr><tr><td class="mono">bom.csv</td><td class="num">3524</td><td class="mono">1edbbbd9ea0f</td></tr><tr><td class="mono">drc.json</td><td class="num">7469</td><td class="mono">867c91744a82</td></tr><tr><td class="mono">pins.json</td><td class="num">28266</td><td class="mono">42f77ddbcff6</td></tr><tr><td class="mono">geometry.json</td><td class="num">42308</td><td class="mono">01d4fbfee3f0</td></tr><tr><td class="mono">model.json</td><td class="num">462906</td><td class="mono">427b092dfd15</td></tr><tr><td class="mono">lint.json</td><td class="num">27249</td><td class="mono">20f79fdae957</td></tr><tr><td class="mono">findings.final.json</td><td class="num">40060</td><td class="mono">2933b118ed3c</td></tr><tr><td class="mono">manifest.json</td><td class="num">4036</td><td class="mono">ab62b9b5cf81</td></tr><tr><td class="mono">review-context.json</td><td class="num">166</td><td class="mono">0950a5b264c4</td></tr></tbody></table></div>
+      <div class="details-body"><table class="kv-table"><thead><tr><th>路径</th><th>大小</th><th>SHA-256</th></tr></thead><tbody><tr><td class="mono">design.enet</td><td class="num">304380</td><td class="mono">6972993b7ab8</td></tr><tr><td class="mono">bom.csv</td><td class="num">3161</td><td class="mono">9703eeb51048</td></tr><tr><td class="mono">drc.json</td><td class="num">3</td><td class="mono">37517e5f3dc6</td></tr><tr><td class="mono">pins.json</td><td class="num">28266</td><td class="mono">42f77ddbcff6</td></tr><tr><td class="mono">geometry.json</td><td class="num">30672</td><td class="mono">3f8f7cbed0e0</td></tr><tr><td class="mono">model.json</td><td class="num">441813</td><td class="mono">3310bc4482ef</td></tr><tr><td class="mono">lint.json</td><td class="num">27249</td><td class="mono">20f79fdae957</td></tr><tr><td class="mono">findings.final.json</td><td class="num">40054</td><td class="mono">e4f2ecdf6522</td></tr><tr><td class="mono">manifest.json</td><td class="num">4066</td><td class="mono">48c9ce14c5a0</td></tr><tr><td class="mono">review-context.json</td><td class="num">166</td><td class="mono">de952989a485</td></tr></tbody></table></div>
     </details>
   </section>
-  <footer class="report-footer">skill 0.0.2 · run sch_review_final · 规则 1.0 · 模型 unknown</footer>
+  <footer class="report-footer">skill 0.0.2 · run sch_review · 规则 1.0 · 模型 unknown</footer>
 </main>
 <div id="lightbox" class="lightbox" hidden><button class="lightbox-close" type="button" aria-label="关闭">×</button><img id="lightbox-img" alt=""><span class="lightbox-hint">滚轮缩放 · 双击复位 · Esc 关闭</span></div>
 <div id="toast" class="toast"></div>
-<script>window.__REPORT__ = {"runId":"sch_review_final","skillVersion":"0.0.2","lang":"zh","findings":[{"id":"F-001","findingKey":"R002:dab196fdb80d","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.3"},{"id":"F-002","findingKey":"R002:6df4880df3c4","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.4"},{"id":"F-003","findingKey":"R002:e8e63f747cd3","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.11"},{"id":"F-004","findingKey":"R002:5a0625bc8983","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.12"},{"id":"F-005","findingKey":"R002:f9f87c350f2e","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.13"},{"id":"F-006","findingKey":"R002:dfcd1901b676","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.16"},{"id":"F-007","findingKey":"R002:92528c04a0e9","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.24"},{"id":"F-008","findingKey":"R002:b4ee0fcdddb7","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.25"},{"id":"F-009","findingKey":"R002:7292c6a7ab3b","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.26"},{"id":"F-010","findingKey":"R002:16862409a924","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.27"},{"id":"F-011","findingKey":"R002:7b3d8a152da4","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.28"},{"id":"F-012","findingKey":"R002:8b7734bf5cb9","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.29"},{"id":"F-013","findingKey":"R002:7fa713c1fae5","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.30"},{"id":"F-014","findingKey":"R002:7bb308deb94a","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.39"},{"id":"F-015","findingKey":"R002:b06f138ae213","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.40"},{"id":"F-016","findingKey":"R002:87fa25a0ec74","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.41"},{"id":"F-017","findingKey":"R002:83cdaf7d5374","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.47"},{"id":"F-018","findingKey":"R016:1deeef03c511","severity":"P3","category":"component","title":"缺值/占位值：D1"},{"id":"F-019","findingKey":"R016:7d1b1037269e","severity":"P3","category":"component","title":"缺值/占位值：U6"},{"id":"F-020","findingKey":"R016:4dfcfeaab7a4","severity":"P3","category":"component","title":"缺值/占位值：Q1"},{"id":"F-021","findingKey":"R016:6c9e04f15e58","severity":"P3","category":"component","title":"缺值/占位值：Q2"},{"id":"F-022","findingKey":"R016:3ac02192b05f","severity":"P3","category":"component","title":"缺值/占位值：L1"},{"id":"F-023","findingKey":"R016:d6ebc828e92a","severity":"P3","category":"component","title":"缺值/占位值：Q3"},{"id":"F-024","findingKey":"R016:3d8004fff24a","severity":"P3","category":"component","title":"缺值/占位值：Q4"},{"id":"F-025","findingKey":"R016:07a6c7330e3d","severity":"P3","category":"component","title":"缺值/占位值：U4"},{"id":"F-026","findingKey":"R016:89110d78ec8a","severity":"P3","category":"component","title":"缺值/占位值：U5"},{"id":"F-027","findingKey":"R016:a865bc974225","severity":"P3","category":"component","title":"缺值/占位值：FB1"},{"id":"F-028","findingKey":"R016:0f3899698de6","severity":"P3","category":"component","title":"缺值/占位值：U2"},{"id":"F-029","findingKey":"R016:adc13a7a9b27","severity":"P3","category":"component","title":"缺值/占位值：SW1"},{"id":"F-030","findingKey":"R016:612ac4077aa2","severity":"P3","category":"component","title":"缺值/占位值：SW2"}],"i18n":{"copied":"已复制","copiedLink":"链接已复制","storageFailed":"当前环境无法保存评审标记，请使用导出纪要","minutesTitle":"原理图审查纪要","minutesRun":"运行","minutesGenerated":"生成","minutesStatus":"状态","minutesNote":"备注","statusPending":"待定","statusConfirmed":"确认修改","statusWaived":"豁免误报","progress":"已处理 {done} / {total}","expandAll":"全部展开","collapseAll":"全部收起"}};</script>
+<script>window.__REPORT__ = {"runId":"sch_review","skillVersion":"0.0.2","lang":"zh","findings":[{"id":"F-001","findingKey":"R002:dab196fdb80d","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.3"},{"id":"F-002","findingKey":"R002:6df4880df3c4","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.4"},{"id":"F-003","findingKey":"R002:e8e63f747cd3","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.11"},{"id":"F-004","findingKey":"R002:5a0625bc8983","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.12"},{"id":"F-005","findingKey":"R002:f9f87c350f2e","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.13"},{"id":"F-006","findingKey":"R002:dfcd1901b676","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.16"},{"id":"F-007","findingKey":"R002:92528c04a0e9","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.24"},{"id":"F-008","findingKey":"R002:b4ee0fcdddb7","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.25"},{"id":"F-009","findingKey":"R002:7292c6a7ab3b","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.26"},{"id":"F-010","findingKey":"R002:16862409a924","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.27"},{"id":"F-011","findingKey":"R002:7b3d8a152da4","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.28"},{"id":"F-012","findingKey":"R002:8b7734bf5cb9","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.29"},{"id":"F-013","findingKey":"R002:7fa713c1fae5","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.30"},{"id":"F-014","findingKey":"R002:7bb308deb94a","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.39"},{"id":"F-015","findingKey":"R002:b06f138ae213","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.40"},{"id":"F-016","findingKey":"R002:87fa25a0ec74","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.41"},{"id":"F-017","findingKey":"R002:83cdaf7d5374","severity":"P2","category":"connectivity","title":"器件引脚悬空：U1.47"},{"id":"F-018","findingKey":"R016:1deeef03c511","severity":"P3","category":"component","title":"缺值/占位值：D1"},{"id":"F-019","findingKey":"R016:7d1b1037269e","severity":"P3","category":"component","title":"缺值/占位值：U6"},{"id":"F-020","findingKey":"R016:4dfcfeaab7a4","severity":"P3","category":"component","title":"缺值/占位值：Q1"},{"id":"F-021","findingKey":"R016:6c9e04f15e58","severity":"P3","category":"component","title":"缺值/占位值：Q2"},{"id":"F-022","findingKey":"R016:3ac02192b05f","severity":"P3","category":"component","title":"缺值/占位值：L1"},{"id":"F-023","findingKey":"R016:d6ebc828e92a","severity":"P3","category":"component","title":"缺值/占位值：Q3"},{"id":"F-024","findingKey":"R016:3d8004fff24a","severity":"P3","category":"component","title":"缺值/占位值：Q4"},{"id":"F-025","findingKey":"R016:07a6c7330e3d","severity":"P3","category":"component","title":"缺值/占位值：U4"},{"id":"F-026","findingKey":"R016:89110d78ec8a","severity":"P3","category":"component","title":"缺值/占位值：U5"},{"id":"F-027","findingKey":"R016:a865bc974225","severity":"P3","category":"component","title":"缺值/占位值：FB1"},{"id":"F-028","findingKey":"R016:0f3899698de6","severity":"P3","category":"component","title":"缺值/占位值：U2"},{"id":"F-029","findingKey":"R016:adc13a7a9b27","severity":"P3","category":"component","title":"缺值/占位值：SW1"},{"id":"F-030","findingKey":"R016:612ac4077aa2","severity":"P3","category":"component","title":"缺值/占位值：SW2"}],"i18n":{"copied":"已复制","copiedLink":"链接已复制","storageFailed":"当前环境无法保存评审标记，请使用导出纪要","minutesTitle":"原理图审查纪要","minutesRun":"运行","minutesGenerated":"生成","minutesStatus":"状态","minutesNote":"备注","statusPending":"待定","statusConfirmed":"确认修改","statusWaived":"豁免误报","progress":"已处理 {done} / {total}","expandAll":"全部展开","collapseAll":"全部收起"}};</script>
 <script>(function () {
   'use strict';
   const data = window.__REPORT__ || {};

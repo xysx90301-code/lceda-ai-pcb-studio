@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from html import escape
 import json
 import sys
 import zipfile
@@ -210,7 +211,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   th { color: var(--muted); font-weight: 700; }
   .check-bom { accent-color: var(--ok); margin-right: 6px; cursor: pointer; }
   .back-link { text-decoration: none; font-size: 12px; font-weight: 700; color: var(--accent); }
+  #load-note { position:absolute; top:40%; left:10%; right:10%; text-align:center; background:white; padding:12px; z-index:5; }
   @media (max-width: 900px) {
+    .top-bar { gap:4px; }
+    .pill { min-width:0; flex-wrap:wrap; padding:5px; gap:3px; }
+    .title { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tag { display:none; }
+    .back-link { white-space:nowrap; }
+    .ctrl-inner { padding:5px; gap:6px; max-height:22vh; overflow:auto; }
+    .tab { font-size:12px; padding:8px 4px; }
     #app { grid-template-columns: 1fr; grid-template-rows: 58% 42%; }
     #sidebar { border-left: none; border-top: 1px solid var(--border); }
   }
@@ -227,7 +236,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <body>
 <div id="app">
   <div id="viewport-wrap">
-    <div id="gl"></div>
+    <div id="gl"></div><div id="load-note" role="status">正在加载 3D 模型…</div>
     <div class="top-bar">
       <div class="pill">
         <span class="tag">#嘉立创EDA AI生态热身赛</span>
@@ -262,14 +271,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="tabs">
       <div class="tab active" data-tab="audit">物理审计</div>
       <div class="tab" data-tab="ibom">交互 iBOM</div>
-      <div class="tab" data-tab="power">IPC-2152 电源</div>
+      <div class="tab" data-tab="power">电源</div>
     </div>
     <div class="panel-body" id="panel-body"></div>
   </aside>
 </div>
 
 <script id="studio-payload" type="application/json">__PAYLOAD_JSON__</script>
+<script>
+window.studioTimer = setTimeout(() => {
+  document.getElementById('load-note').textContent = '3D 加载超时，请检查 jsDelivr 网络连接及浏览器 WebGL 支持后刷新。';
+}, 12000);
+</script>
 <script type="module">
+function esc(value) {
+  const node = document.createElement('span');
+  node.textContent = String(value);
+  return node.innerHTML.replaceAll('"', '&quot;');
+}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
@@ -281,7 +300,7 @@ const CY = DATA.bounds.min_y + BH * 0.5;
 const BOARD_T = 1.6;
 
 document.getElementById('hdr-title').textContent = DATA.title;
-document.getElementById('hdr-meta').textContent = `${DATA.layer_count}L · ${BW.toFixed(1)}×${BH.toFixed(1)}mm · ${DATA.components.length} comps`;
+document.getElementById('hdr-meta').textContent = `${DATA.layer_count}L · ${BW.toFixed(1)}×${BH.toFixed(1)}mm · ${DATA.components.length} 器件 · ${DATA.vias.length} 过孔 · ${DATA.inner_planes.length} 内层`;
 
 // Scene setup (Apple / TE clean white industrial studio)
 const wrap = document.getElementById('gl');
@@ -464,7 +483,7 @@ for (const c of DATA.components) {
   mesh.castShadow = true;
   const isBot = c.layer === 2;
   mesh.position.set(c.x - CX, isBot ? -(c.height_mm * 0.5) : (c.height_mm * 0.5), -(c.y - CY));
-  mesh.rotation.y = (c.angle * Math.PI) / 180;
+  // Width and height already describe the rotated board-space envelope.
   (isBot ? botCompGroup : topCompGroup).add(mesh);
   compMeshMap.set(c.des, mesh);
 }
@@ -563,23 +582,24 @@ function renderSidebar() {
   const ph = DATA.physics;
   const s = ph.summary;
   if (curTab === 'audit') {
-    const verdictCls = ph.verdict === 'PASS' ? 'pass' : 'fail';
+    const verdictCls = ph.verdict === 'PASS' ? 'pass' : ph.verdict === 'FAIL' ? 'fail' : 'warn';
     let html = `
       <div class="kpi-grid">
-        <div class="kpi"><div class="k">综合裁决</div><div class="v ${verdictCls}">${ph.verdict}</div></div>
+        <div class="kpi"><div class="k">几何筛查</div><div class="v ${verdictCls}">${ph.verdict}</div></div>
         <div class="kpi"><div class="k">P0 阻断 / P1 警告</div><div class="v ${s.p0_blocking ? 'fail' : (s.p1_warnings ? 'warn' : 'pass')}">${s.p0_blocking} / ${s.p1_warnings}</div></div>
         <div class="kpi"><div class="k">外框碰撞 / 阻容穿线</div><div class="v ${(s.courtyard_overlap_count || s.passthrough_count) ? 'fail' : 'pass'}">${s.courtyard_overlap_count || 0} / ${s.passthrough_count}</div></div>
         <div class="kpi"><div class="k">非45°线 / 内层违例</div><div class="v pass">${s.non45_count} / ${s.inner_plane_signal_count}</div></div>
       </div>
+      <div class="msg">盘中孔候选 ${s.via_in_pad_count} 处${s.via_in_pad_exempt_6l ? ' · 已按层数豁免，需核实塞孔工艺' : ''}</div>
       <div class="sec-h">点击条目 3D 飞镜精确定位（共 ${ph.findings.length} 条）</div>
     `;
     if (ph.findings.length === 0) {
-      html += `<div class="list-item"><div class="row-top"><span class="sev OK">CLEAN</span><span class="coord">0 项几何/物理违规</span></div><div class="msg">全部走线角度、盘中孔、阻容穿线与内层平面审计均完美通过。</div></div>`;
+      html += `<div class="list-item"><div class="row-top"><span class="sev OK">CLEAN</span><span class="coord">0 项几何/物理违规</span></div><div class="msg">当前筛查范围内未发现异常。</div></div>`;
     } else {
       ph.findings.forEach((f, idx) => {
         html += `<div class="list-item" data-find="${idx}">
           <div class="row-top"><span class="sev ${f.severity}">${f.severity} · ${f.code}</span><span class="coord">(${f.x}, ${f.y}) mm</span></div>
-          <div class="msg">${f.message}</div>
+          <div class="msg">${esc(f.message)}</div>
         </div>`;
       });
     }
@@ -601,15 +621,19 @@ function renderSidebar() {
       const ql = q.trim().toLowerCase();
       const filtered = sorted.filter(c => !ql || c.des.toLowerCase().includes(ql) || (c.val||'').toLowerCase().includes(ql) || (c.device||'').toLowerCase().includes(ql));
       const box = document.getElementById('bom-list');
+      if (!filtered.length) {
+        box.textContent = '没有匹配的器件，请尝试位号或型号。';
+        return;
+      }
       box.innerHTML = filtered.map(c => `
-        <div class="list-item" data-des="${c.des}">
+        <div class="list-item" data-des="${esc(c.des)}">
           <div class="row-top">
             <label style="display:flex;align-items:center;font-weight:800;font-size:13px;">
-              <input type="checkbox" class="check-bom" data-chk="${c.des}" ${checkedBom.has(c.des) ? 'checked' : ''}/> ${c.des}
+              <input type="checkbox" class="check-bom" data-chk="${esc(c.des)}" ${checkedBom.has(c.des) ? 'checked' : ''}/> ${esc(c.des)}
             </label>
             <span class="coord">L${c.layer} · (${c.x.toFixed(1)}, ${c.y.toFixed(1)})</span>
           </div>
-          <div class="msg">${c.val || c.device || 'SMD'}</div>
+          <div class="msg">${esc(c.val || c.device || 'SMD')}</div>
         </div>
       `).join('');
       box.querySelectorAll('[data-des]').forEach(el => {
@@ -632,13 +656,16 @@ function renderSidebar() {
     const rails = Object.entries(ph.power_rails_ipc2152 || {});
     const diffs = ph.differential_pairs || [];
     panelBody.innerHTML = `
-      <div class="sec-h">IPC-2152 电源轨载流估算（ΔT=20°C）</div>
-      <table><thead><tr><th>网络</th><th>最小宽</th><th>载流</th><th>过孔</th></tr></thead><tbody>
-        ${rails.map(([net, r]) => `<tr><td><b>${net}</b></td><td>${r.min_width_mm}mm</td><td>${r.ipc2152_max_amp_dt20c}A</td><td>${r.via_count}</td></tr>`).join('') || '<tr><td colspan="4">未检测到命名电源轨</td></tr>'}
-      </tbody></table>
+      <div class="sec-h">电源网络 · 整条路径载流未测</div>
+      <div class="msg">按 IPC-2221 经验式估算各线段，取最低值。温升假设 20°C。矩形铺铜面积按设计边界计算，未扣除避让。过孔合计假设全部并联，每孔 0.5 A。实际分流、铜颈与温升仍需验证。</div>
+      ${rails.map(([net,r]) => `<div class="list-item">
+        <b>${esc(net)}</b> · 最窄 ${r.min_width_mm} mm · 线段估算最低 ${r.ipc2152_max_amp_dt20c} A
+        <div class="msg">${r.pours.map(p => esc(p.name) + (p.outline_area_mm2 == null ? ' 面积未测' : ' ' + p.outline_area_mm2 + ' mm²')).join(' · ') || '未检出同网铺铜'}</div>
+        <div class="msg">${r.via_count} 个过孔${r.via_count ? ' · 假设并联合计 ' + r.via_sum_assuming_parallel_a + ' A' : ''}</div>
+      </div>`).join('') || '未检测到命名电源轨'}
       <div class="sec-h" style="margin-top:16px;">差分对 / 开尔文等长核验</div>
       <table><thead><tr><th>线对</th><th>P / N 长度</th><th>偏差 ΔL</th></tr></thead><tbody>
-        ${diffs.map(d => `<tr><td><b>${d.pair}</b></td><td>${d.len_p_mm}/${d.len_n_mm}</td><td style="color:${d.status==='PASS'?'#10b981':'#f59e0b'}">${d.skew_mm}mm</td></tr>`).join('') || '<tr><td colspan="3">当前板卡无差分/开尔文对</td></tr>'}
+        ${diffs.map(d => `<tr><td><b>${esc(d.pair)}</b></td><td>${d.len_p_mm}/${d.len_n_mm}</td><td style="color:${d.status==='PASS'?'#10b981':'#f59e0b'}">${d.skew_mm}mm</td></tr>`).join('') || '<tr><td colspan="3">当前板卡无差分/开尔文对</td></tr>'}
       </tbody></table>
     `;
   }
@@ -677,6 +704,8 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 animate(performance.now());
+clearTimeout(window.studioTimer);
+document.getElementById('load-note').hidden = true;
 </script>
 </body>
 </html>
@@ -723,8 +752,8 @@ def build_3d_studio_html(
         "physics": physics,
     }
 
-    html = HTML_TEMPLATE.replace("__TITLE__", title).replace(
-        "__PAYLOAD_JSON__", json.dumps(payload, ensure_ascii=False)
+    html = HTML_TEMPLATE.replace("__TITLE__", escape(title)).replace(
+        "__PAYLOAD_JSON__", json.dumps(payload, ensure_ascii=False).replace("<", r"\u003c")
     )
     out_html.parent.mkdir(parents=True, exist_ok=True)
     out_html.write_text(html, encoding="utf-8")

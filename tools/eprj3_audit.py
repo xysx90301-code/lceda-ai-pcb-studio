@@ -154,7 +154,11 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
         for cl in copper_layers:
             if cl in names:
                 txt = zf.read(cl).decode("utf-8", errors="replace")
-                cnt = txt.count("G36*")
+                commands = [c.strip() for c in txt.split("*")]
+                cnt = commands.count("G36")
+                if cnt != commands.count("G37"):
+                    findings.append({"severity": "P0", "code": "UNBALANCED_REGION",
+                                     "message": f"Unmatched G36/G37 in {cl}"})
                 g36_counts[cl] = cnt
                 # On 6-layer SIG_HS (G2) signal-only layer, G36* pour is optional (solid traces ok);
                 # outer layers & dedicated reference/power planes MUST have G36* solid polygon fills.
@@ -216,7 +220,8 @@ def audit_eprj3_dir(project_dir: Path) -> dict[str, Any]:
     # Parse active records from append-only .epcb2 (properly handling delete tombstones)
     active_counts: dict[str, int] = {}
     if epcb_files:
-        active_by_id: dict[str, str] = {}
+        active_by_id: dict[tuple[str, str], str] = {}
+        in_pcb = False
         with epcb_files[0].open("r", encoding="utf-8", errors="replace") as f:
             for raw in f:
                 if "||" not in raw:
@@ -229,12 +234,20 @@ def audit_eprj3_dir(project_dir: Path) -> dict[str, Any]:
                     continue
                 rec_id = str(jh.get("id", ""))
                 rec_type = str(jh.get("type", ""))
-                if not rec_id:
+                if rec_type == "DOCHEAD":
+                    try:
+                        in_pcb = json.loads(payload).get("docType") == "PCB"
+                    except (ValueError, AttributeError):
+                        in_pcb = False
+                    continue
+                if not in_pcb or not rec_id:
                     continue
                 if payload:
-                    active_by_id[rec_id] = rec_type
+                    active_by_id[rec_type, rec_id] = rec_type
                 else:
-                    active_by_id.pop(rec_id, None)
+                    active_by_id.pop((rec_type, rec_id), None)
+        if not active_by_id:
+            findings.append({"severity": "P0", "code": "EMPTY_PCB", "message": "No active PCB records."})
         for t in active_by_id.values():
             active_counts[t] = active_counts.get(t, 0) + 1
 
@@ -250,6 +263,7 @@ def audit_eprj3_dir(project_dir: Path) -> dict[str, Any]:
             "LINE": active_counts.get("LINE", 0),
             "VIA": active_counts.get("VIA", 0),
             "PAD": active_counts.get("PAD", 0),
+            "TEARDROP": active_counts.get("TEARDROP", 0),
             "POUR": active_counts.get("POUR", 0),
             "STRING": active_counts.get("STRING", 0),
         },

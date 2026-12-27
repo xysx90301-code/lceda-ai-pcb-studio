@@ -2,7 +2,7 @@
 
 Directly parses ANY multi-section .epcb2 file (embedded FOOTPRINT sections + active PCB
 primitives with delete-tombstone replay) and optional Gerber ZIP to audit:
-  1. IPC-2152 trace current capacity (dT <= 20C, 1oz outer / 0.5oz inner) & via ampacity
+  1. IPC-2221 trace current estimate (dT <= 20C, 1oz outer / 0.5oz inner) & via ampacity
   2. Outward-ray acute-angle acid traps (< 88 deg at any junction/pad/via) & non-45 deg traces
   3. 2-layer / 4-layer Via-in-Pad violations (auto-exempts 6L+ JLCPCB resin-plugged vias)
   4. Same-layer passive component passthrough (signal trace sneaking between 2 SMD pads)
@@ -17,6 +17,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from html import escape
 import json
 import math
 import re
@@ -31,7 +32,7 @@ INNER_CU_THICK_MIL = 0.689  # 0.5 oz copper
 
 
 def ipc2152_ampacity(width_mm: float, is_outer: bool = True, dt_c: float = 20.0) -> float:
-    """Estimate conservative IPC-2152 / IPC-2221 trace current capacity (A)."""
+    """IPC-2221 empirical trace screen. Legacy function and JSON names retained."""
     w_mil = max(0.1, width_mm / MIL_TO_MM)
     thick_mil = OUTER_CU_THICK_MIL if is_outer else INNER_CU_THICK_MIL
     area_sq_mil = w_mil * thick_mil
@@ -242,6 +243,16 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
             dp = pv.get("defaultPad") or {}
             pw = float(dp.get("width", 24.0)) * MIL_TO_MM
             ph = float(dp.get("height", dp.get("width", 24.0))) * MIL_TO_MM
+            rotation = math.radians(float(pv.get("padAngle") or 0) * mirror) + math.atan2(sa, ca)
+            ac, asi = abs(math.cos(rotation)), abs(math.sin(rotation))
+            pw, ph = ac * pw + asi * ph, asi * pw + ac * ph
+            if dp.get("padType") == "POLYGON":
+                vertices = _parse_poly_path_mm(dp.get("path"))
+                if vertices:
+                    xs = [cx_mm + x * mirror * ca - y * sa for x, y in vertices]
+                    ys = [cy_mm + x * mirror * sa + y * ca for x, y in vertices]
+                    wx, wy = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
+                    pw, ph = max(xs)-min(xs), max(ys)-min(ys)
             hole = pv.get("hole")
             hole_mm = float(hole.get("width", 0.0)) * MIL_TO_MM if isinstance(hole, dict) else 0.0
             pad_layer = int(pv.get("layerId", layer_id))
@@ -349,7 +360,27 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
             "od_mm": round(float(v.get("viaDiameter", 24.0)) * MIL_TO_MM, 3),
         })
 
-    # Board outline bounding box: prefer exact Gerber .GKO if provided; else parse POLY/LINE on layerId=11 including rounded-corner arcs
+    pours = []
+    for (kind, _), rec in pcb_records.items():
+        if kind != "POUR" or rec.get("layerId") not in copper_layers:
+            continue
+        paths = rec.get("path") or []
+        rect = paths[0] if len(paths) == 1 and isinstance(paths[0], list) else []
+        area = None
+        if len(rect) >= 5 and rect[0] == "R" and not any(rect[5:]):
+            area = round(abs(rect[3] * rect[4]) * MIL_TO_MM**2, 3)
+        elif len(rect) >= 7 and isinstance(rect[0], (int, float)) and rect[2] == "L":
+            coords = [float(v) for v in rect if isinstance(v, (int, float))]
+            pts = [(coords[k] * MIL_TO_MM, coords[k + 1] * MIL_TO_MM) for k in range(0, len(coords) - 1, 2)]
+            if len(pts) >= 3:
+                s = sum(pts[k][0] * pts[(k + 1) % len(pts)][1] - pts[(k + 1) % len(pts)][0] * pts[k][1] for k in range(len(pts)))
+                area = round(abs(s) * 0.5, 3)
+        lid = rec["layerId"]
+        pours.append({"net": rec.get("netName"), "layer": lid,
+                      "name": rec.get("name") or copper_layers[lid]["name"],
+                      "outline_area_mm2": area})
+
+    # Source outline. R encodes top-left, width, height, rotation and corner radius.
     out_xs: list[float] = []
     out_ys: list[float] = []
     for (t, _), v in pcb_records.items():
@@ -358,30 +389,9 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
                 out_xs.extend([float(v.get("startX", 0)) * MIL_TO_MM, float(v.get("endX", 0)) * MIL_TO_MM])
                 out_ys.extend([float(v.get("startY", 0)) * MIL_TO_MM, float(v.get("endY", 0)) * MIL_TO_MM])
             elif t == "POLY":
-                path = v.get("path") or []
-                idx = 0
-                prev_pt: tuple[float, float] | None = None
-                while idx < len(path):
-                    tok = path[idx]
-                    if isinstance(tok, (int, float)) and idx + 1 < len(path) and isinstance(path[idx + 1], (int, float)):
-                        pt = (float(tok) * MIL_TO_MM, float(path[idx + 1]) * MIL_TO_MM)
-                        out_xs.append(pt[0])
-                        out_ys.append(pt[1])
-                        prev_pt = pt
-                        idx += 2
-                    elif tok == "ARC" and idx + 3 < len(path):
-                        # Include chord & perpendicular sagitta envelope for 90-deg rounded corners
-                        ex = float(path[idx + 2]) * MIL_TO_MM
-                        ey = float(path[idx + 3]) * MIL_TO_MM
-                        out_xs.append(ex)
-                        out_ys.append(ey)
-                        if prev_pt is not None:
-                            out_xs.extend([min(prev_pt[0], ex), max(prev_pt[0], ex)])
-                            out_ys.extend([min(prev_pt[1], ey), max(prev_pt[1], ey)])
-                        prev_pt = (ex, ey)
-                        idx += 4
-                    else:
-                        idx += 1
+                for x, y in _parse_poly_path_mm(v.get("path")):
+                    out_xs.append(x)
+                    out_ys.append(y)
             elif t == "RECT":
                 for kx in ("dotX1", "dotX2", "x"):
                     if isinstance(v.get(kx), (int, float)):
@@ -413,6 +423,7 @@ def parse_epcb2(epcb2_path: Path) -> dict[str, Any]:
         },
         "components": components,
         "pads": all_pads,
+        "pours": pours,
         "traces": traces,
         "vias": vias,
     }
@@ -586,8 +597,8 @@ def run_physics_audit(
                     "message": f"Signal trace {s['net'] or 'UNNAMED'} (len={s['length_mm']}mm) contaminates 6L reference plane L{s['layer']}",
                 })
 
-    # 6. IPC-2152 Power-rail ampacity & via-array budget check
-    power_net_rx = re.compile(r"^(VIN|VBUS|VBAT|VOUT|5V|3V3|3\.3V|12V|20V|24V|SW\d*|VDD.*|VCC.*)$", re.IGNORECASE)
+    # 6. IPC-2221 Power-rail ampacity & via-array budget check
+    power_net_rx = re.compile(r"^(VIN|VBUS|VBAT|VOUT|5V|3V3|3\.3V|12V|20V|24V|SW\d*|VDD.*|VCC.*)(?:_.*)?$", re.IGNORECASE)
     net_stats: dict[str, dict[str, Any]] = {}
     for s in traces:
         net = s["net"]
@@ -597,8 +608,8 @@ def run_physics_audit(
         amp = ipc2152_ampacity(s["width_mm"], is_outer=is_outer, dt_c=20.0)
         st = net_stats.setdefault(net, {"min_w_mm": s["width_mm"], "max_w_mm": s["width_mm"], "min_amp": amp, "total_len_mm": 0.0, "vias": 0, "sample_xy": (s["x1"], s["y1"]), "layer": s["layer"]})
         st["total_len_mm"] += s["length_mm"]
-        if s["width_mm"] < st["min_w_mm"]:
-            st["min_w_mm"] = s["width_mm"]
+        st["min_w_mm"] = min(st["min_w_mm"], s["width_mm"])
+        if amp < st["min_amp"]:
             st["min_amp"] = amp
             st["sample_xy"] = (round((s["x1"] + s["x2"]) * 0.5, 2), round((s["y1"] + s["y2"]) * 0.5, 2))
             st["layer"] = s["layer"]
@@ -614,7 +625,7 @@ def run_physics_audit(
             continue
         req_a = budgets.get(net)
         via_cap_a = round(st["vias"] * 0.5, 2) if st["vias"] > 0 else None
-        status = "PASS"
+        status = "UNMEASURED" if req_a is None else "PASS"
         if req_a is not None:
             if st["min_amp"] < req_a:
                 status = "FAIL"
@@ -644,9 +655,14 @@ def run_physics_audit(
             "ipc2152_max_amp_dt20c": st["min_amp"],
             "via_count": st["vias"],
             "total_len_mm": round(st["total_len_mm"], 2),
+            "pours": [p for p in board.get("pours", []) if p["net"] == net],
+            "via_sum_assuming_parallel_a": via_cap_a,
+            "path_status": "UNMEASURED",
             "required_amp": req_a,
             "status": status,
         }
+
+    missing_budgets = sorted(set(budgets) - power_report.keys())
 
     # 7. Differential-pair & Kelvin sense length skew check
     diff_pairs: list[dict[str, Any]] = []
@@ -695,7 +711,7 @@ def run_physics_audit(
                 continue
             ox = min(ca[1], cb[1]) - max(ca[0], cb[0])
             oy = min(ca[3], cb[3]) - max(ca[2], cb[2])
-            if ox > 0.25 and oy > 0.25:
+            if round(min(ox, oy), 6) > 0.25:
                 courtyard_overlap_count += 1
                 mx = round((max(ca[0], cb[0]) + min(ca[1], cb[1])) * 0.5, 2)
                 my = round((max(ca[2], cb[2]) + min(ca[3], cb[3])) * 0.5, 2)
@@ -730,6 +746,8 @@ def run_physics_audit(
     p0_cnt = sum(1 for f in findings if f["severity"] == "P0")
     p1_cnt = sum(1 for f in findings if f["severity"] == "P1")
     verdict = "FAIL" if p0_cnt > 0 else "PASS"
+    if not p0_cnt and (missing_budgets or not traces or not components):
+        verdict = "UNMEASURED"
 
     return {
         "verdict": verdict,
@@ -738,6 +756,7 @@ def run_physics_audit(
             "board_size_mm": [board["bounds_mm"]["width_mm"], board["bounds_mm"]["height_mm"]],
             "components": len(components),
             "traces": len(traces),
+            "sub_10um_traces": sum(t["length_mm"] < 0.01 for t in traces),
             "vias": len(vias),
             "p0_blocking": p0_cnt,
             "p1_warnings": p1_cnt,
@@ -749,6 +768,8 @@ def run_physics_audit(
             "inner_plane_signal_count": inner_signal_count,
             "courtyard_overlap_count": courtyard_overlap_count,
         },
+        "unmeasured_budgets": missing_budgets,
+        "power_model": "IPC-2221 trace estimate only, 20 C rise. Via sum assumes 0.5 A per parallel via. Pour areas are design envelopes.",
         "power_rails_ipc2152": power_report,
         "differential_pairs": diff_pairs,
         "findings": findings,
@@ -791,7 +812,7 @@ def render_diagnostic_svg(board: dict[str, Any], audit: dict[str, Any], svg_path
         lines.append(f'<circle cx="{tx(v["x"]):.1f}" cy="{ty(v["y"]):.1f}" r="{max(2.0, v["od_mm"]*0.5*scale):.1f}" fill="#f8fafc" stroke="#334155" stroke-width="1"/>')
 
     for c in board["components"]:
-        lines.append(f'<text x="{tx(c["x"]):.1f}" y="{ty(c["y"])-4:.1f}" fill="#e2e8f0" font-size="9" text-anchor="middle" opacity="0.85">{c["des"]}</text>')
+        lines.append(f'<text x="{tx(c["x"]):.1f}" y="{ty(c["y"])-4:.1f}" fill="#e2e8f0" font-size="9" text-anchor="middle" opacity="0.85">{escape(c["des"])}</text>')
 
     for idx, f in enumerate(audit["findings"], 1):
         col = "#ff2d55" if f["severity"] == "P0" else "#fb923c"
@@ -802,7 +823,7 @@ def render_diagnostic_svg(board: dict[str, Any], audit: dict[str, Any], svg_path
 
     title = f"LCEDA Physics Audit: {board['source']} ({board['layer_count']}L {b['width_mm']}x{b['height_mm']}mm) | Verdict={audit['verdict']} | P0={audit['summary']['p0_blocking']} P1={audit['summary']['p1_warnings']}"
     lines.append(f'<rect x="8" y="8" width="{min(svg_w-16, 760)}" height="24" rx="5" fill="#020617" opacity="0.88"/>')
-    lines.append(f'<text x="16" y="24" fill="#f8fafc" font-size="12" font-weight="bold">{title}</text>')
+    lines.append(f'<text x="16" y="24" fill="#f8fafc" font-size="12" font-weight="bold">{escape(title)}</text>')
     lines.append("</svg>")
 
     svg_path.parent.mkdir(parents=True, exist_ok=True)
@@ -830,9 +851,14 @@ def main() -> int:
 
     budgets: dict[str, float] = {}
     for item in args.budget:
-        if "=" in item:
-            k, v = item.split("=", 1)
-            budgets[k.strip()] = float(v.strip())
+        k, _, v = item.partition("=")
+        try:
+            amps = float(v)
+        except ValueError:
+            ap.error("Expected --budget NET=AMPS")
+        if not k.strip() or not math.isfinite(amps) or amps <= 0:
+            ap.error("Expected a net and positive finite amperage")
+        budgets[k.strip()] = amps
 
     board = parse_epcb2(epcb2_path)
     audit = run_physics_audit(board, power_budgets_a=budgets)

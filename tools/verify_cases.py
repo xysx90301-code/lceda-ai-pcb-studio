@@ -1,7 +1,7 @@
 """LCEDA AI PCB Studio — 7-Case Automated Verification & 11-Fault Negative-Control Suite.
 
 Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling):
-  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply (95 comps, 347 vias, DRC 681->0, 0 courtyard overlap, 4 inner planes)
+  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply V7 (95 comps, 292 vias, 614 teardrops, DRC 681->0, 0 P0 / 0 P1, 4 inner planes)
   Case 1 (matrix_v2)    : 2-layer 60x35mm BREATH-555 Matrix V2 (.eprj3 + Gerber + BOM + PnP + DRC 6->0 + 1016-DPI PBR)
   Case 2 (ring_v1)      : 2-layer 52x45mm BREATH-555 Ring V1 (.eprj3 + Gerber + BOM + PnP + Phase 0 HTML)
   Case 3 (fault_guard)  : 5 CAM & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate)
@@ -32,7 +32,7 @@ if str(ROOT) not in sys.path:
 
 from tools.build_3d_studio import build_3d_studio_html
 from tools.eprj3_audit import audit_cad_geometry, audit_case_dir, audit_gerber_zip
-from tools.gerber_to_pbr import rasterize_gerber_zip
+from tools.gerber_to_pbr import BoardRasterizer, rasterize_gerber_zip
 from tools.physics_audit import parse_epcb2, render_diagnostic_svg, run_physics_audit
 
 
@@ -54,20 +54,32 @@ def case_pd100w_6l() -> bool:
         "Gerber_InnerLayer4.G4",
     ):
         assert g36.get(req_layer, 0) >= 1, f"Missing G36* solid pour on {req_layer}: {g36}"
-    assert report["gerber"]["drill_hits"].get("Drill_PTH_Through_Via.DRL") == 347, report["gerber"]["drill_hits"]
+    assert report["gerber"]["drill_hits"].get("Drill_PTH_Through_Via.DRL") == 292, report["gerber"]["drill_hits"]
     assert report["pnp"]["rows"] == 95, report["pnp"]
 
     epcb2 = case_dir / "project" / "pcb" / "PCB1.epcb2"
     board = parse_epcb2(epcb2)
     phys = run_physics_audit(board)
     s = phys["summary"]
-    assert phys["verdict"] == "PASS" and s["p0_blocking"] == 0, phys
-    assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 347, s
-    assert s["non45_count"] == 0 and s["passthrough_count"] == 0 and s["inner_plane_signal_count"] == 0, s
+    assert phys["verdict"] == "PASS" and s["p0_blocking"] == 0 and s["p1_warnings"] == 0, phys
+    assert s["board_size_mm"] == [outline["width_mm"], outline["height_mm"]]
+    assert report["eprj3"]["epcb2_active_primitives"]["TEARDROP"] >= 600
+    assert s["sub_10um_traces"] == 0
+    assert run_physics_audit(board, power_budgets_a={"ABSENT": 1})["verdict"] == "UNMEASURED"
+    assert s["traces"] == 1014 and len(board["pours"]) == 16
+    rails = phys["power_rails_ipc2152"]
+    assert all(r["status"] == r["path_status"] == "UNMEASURED" for r in rails.values())
+    assert rails["VBUS"]["via_sum_assuming_parallel_a"] == 6.5
+    assert rails["VOUT"]["via_count"] == 15
+    assert {p["layer"]: p["outline_area_mm2"] for p in rails["VBUS"]["pours"]} == {1: 125.8, 17: 346.5}
+    assert [p["layer"] for p in rails["SW1"]["pours"]] == [1]
+    assert all(p["outline_area_mm2"] and p["outline_area_mm2"] > 0 for p in rails["VOUT_INT"]["pours"])
+    assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 292, s
+    assert s["non45_count"] == 0 and s["outward_acute_count"] == 0 and s["passthrough_count"] == 0 and s["inner_plane_signal_count"] == 0, s
     assert s.get("courtyard_overlap_count", 0) == 0, s
     assert len(phys["differential_pairs"]) == 3, phys["differential_pairs"]
     for dp in phys["differential_pairs"]:
-        assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.50, dp
+        assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.05, dp
 
     assert (case_dir / "docs" / "PD100W_Phase0_Preview.html").is_file()
     assert (case_dir / "outputs" / "PD100W_SmartPower_6L_Schematic_Review.html").is_file()
@@ -81,9 +93,9 @@ def case_pd100w_6l() -> bool:
 
     skews = ", ".join(f"{dp['pair'].split('/')[0].strip()}={dp['skew_mm']}mm" for dp in phys["differential_pairs"])
     print(
-        f"[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L .eprj3 + Gerber (G36 GTL={g36['Gerber_TopLayer.GTL']}/GBL={g36['Gerber_BottomLayer.GBL']}/"
-        f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=347), "
-        f"95 comps, 0 P0 / 0 courtyard_overlap / 0 non45 / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
+        f"[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L V7 .eprj3 + Gerber (G36 GTL={g36['Gerber_TopLayer.GTL']}/GBL={g36['Gerber_BottomLayer.GBL']}/"
+        f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=292, teardrops={report['eprj3']['epcb2_active_primitives']['TEARDROP']}), "
+        f"95 comps, 0 P0 / 0 P1 / 0 courtyard_overlap / 0 non45 / 0 acute / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
     )
     return True
 
@@ -292,6 +304,15 @@ def case_physics_guard() -> bool:
     r6 = run_physics_audit(b6)
     assert r6["verdict"] == "FAIL" and any(f["code"] == "COURTYARD_OVERLAP" for f in r6["findings"]), r6
 
+    b6["components"] = [c_a, c_b]
+    c_a["courtyard"] = [0, 1, 0, 1]
+    for start, expected in [(0.75, 0), (0.749, 1), (1, 0)]:
+        c_b["courtyard"] = [start, 2, 0, 1]
+        assert run_physics_audit(b6)["summary"]["courtyard_overlap_count"] == expected
+    c_b["layer"] = 3 - c_a["layer"]
+    c_b["courtyard"] = c_a["courtyard"]
+    assert run_physics_audit(b6)["summary"]["courtyard_overlap_count"] == 0
+
     with tempfile.TemporaryDirectory(prefix="lceda_svg_") as td:
         svg_p = Path(td) / "diag.svg"
         render_diagnostic_svg(m2_board, m2_audit, svg_p)
@@ -306,13 +327,21 @@ def case_physics_guard() -> bool:
 
 def case_studio_gen() -> bool:
     """Live end-to-end Universal Any-Board 3D PBR + iBOM + 3D-Audit-Pin Workbench HTML generator test."""
+    raster = BoardRasterizer(0, 10, 0, 10, px_per_mm=10)
+    pixels = raster.rasterize_gerber(
+        "G36*X100000Y100000D02*X900000Y100000D01*X900000Y900000D01*X100000Y900000D01*X100000Y100000D01*"
+        "X300000Y300000D02*X300000Y700000D01*X700000Y700000D01*X700000Y300000D01*X300000Y300000D01*G37*"
+    )
+    assert pixels[20, 20] == 255 and pixels[50, 50] == 0
     m2_epcb2 = ROOT / "cases" / "01_breath555_matrix_v2" / "project" / "pcb" / "PCB1.epcb2"
     m2_zip = ROOT / "cases" / "01_breath555_matrix_v2" / "outputs" / "BREATH_555_Matrix_V2_Gerber.zip"
     with tempfile.TemporaryDirectory(prefix="lceda_3d_") as td:
         out_html = Path(td) / "review_matrix.html"
-        info = build_3d_studio_html(m2_epcb2, m2_zip, out_html, title="Matrix V2 CI Smoke", px_per_mm=16.0)
+        info = build_3d_studio_html(m2_epcb2, m2_zip, out_html, title="Matrix </script> & V2", px_per_mm=16.0)
         assert info["layer_count"] == 2 and info["components"] == 57 and info["physics_verdict"] == "PASS", info
         assert out_html.is_file() and out_html.stat().st_size > 100_000
+        html = out_html.read_text("utf8")
+        assert "Matrix </script>" not in html and "Matrix &lt;/script&gt;" in html
 
     print(
         f"[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated "
