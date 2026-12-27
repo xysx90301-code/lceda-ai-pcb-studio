@@ -71,8 +71,8 @@
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/PCB_All.png" alt="PD100W 6L V7 全层透视" /><br/>
-      <b>6 层全层透视图（官方严格 DRC 0 错误 / 292 过孔 / 614 泪滴 / 16 块实心铺铜）</b>
+      <img src="../../docs/images/pd100w_6l_v7_3d_explode.png" alt="PD100W 6L V7 线上 3D 4内电爆炸审板台实拍" /><br/>
+      <b>线上 6 层 V7 3D 爆炸审板台实拍（81% 剥开 4 内电层 · 292 过孔 · 0 P0 / 0 P1 CLEAN）</b>
     </td>
     <td width="50%" align="center">
       <img src="../../docs/images/pd100w_6l_physics_diag.svg" alt="PD100W 6L V7 2D 物理诊断 SVG" /><br/>

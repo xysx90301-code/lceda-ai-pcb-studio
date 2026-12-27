@@ -132,8 +132,8 @@
       <b>6 层原生 .epcb2 物理深审 SVG：0 P0 / 0 P1 / 0 外框碰撞 / 0 锐角 / 0 非 45° / 差分偏差 ≤ 0.004mm</b>
     </td>
     <td width="50%" align="center">
-      <img src="docs/images/v3_hero_white_explode.png" alt="1016-DPI 真实 Gerber 驱动多层爆炸透视" /><br/>
-      <b>1016-DPI 真实 Gerber PBR 光栅化：白棚多层铜箔 / 阻焊 / 过孔柱爆炸透视</b>
+      <img src="docs/images/pd100w_6l_v7_3d_explode.png" alt="Case 0 V7 线上 6 层 81% 层爆炸 3D 审板台实拍" /><br/>
+      <b>线上 6 层 V7 3D 爆炸审板台实拍（81% 剥开 4 层内电铜皮 · 95 器件 / 292 过孔 · 0 P0 / 0 P1 CLEAN）</b>
     </td>
   </tr>
 </table>
