@@ -18,11 +18,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
 <p>
+  <a href="https://www.douyin.com/video/7724743690270281014"><b>72s 6 层旗舰演示视频（抖音）</b></a>
+  &nbsp;·&nbsp;
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>6 层 V7 3D 爆炸审板台</b></a>
   &nbsp;·&nbsp;
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>在线展厅总入口</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4"><b>76.8s 1080p 演示成片</b></a>
   &nbsp;·&nbsp;
   <a href="#四30-秒用在你自己的嘉立创板子上"><b>30 秒用在你的板子上</b></a>
   &nbsp;·&nbsp;
@@ -31,11 +31,11 @@
   <a href="CHANGELOG.md"><b>v2.3.0 更新日志</b></a>
 </p>
 
-<a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/blob/media/BREATH_555_Matrix_Studio_V3.mp4">
-  <img src="docs/images/Cover_Studio_V3_16x9.png" alt="嘉立创 EDA AI 工程绘板与 3D 物理审板套件主图（点击观看 76.8s 1080p 演示成片）" width="94%" />
+<a href="https://www.douyin.com/video/7724743690270281014">
+  <img src="docs/images/Cover_PD100W_6L_Demo_16x9.png" alt="嘉立创 EDA AI 工程绘板与 3D 物理审板套件主图（点击观看 72s 6 层 100W 旗舰演示视频）" width="94%" />
 </a>
 
-<p><sub>▲ 点击观看 76.8s 1080p 工业白棚实录演示（原创 125 BPM Python DSP 无版权配乐 · 托管于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保持主仓轻量化秒级克隆）</sub></p>
+<p><sub>▲ 点击观看 <b><a href="https://www.douyin.com/video/7724743690270281014">72s 1080p 6 层 100W 旗舰全流程演示视频（抖音在线播放）</a></b> · 嘉立创 EDA 原理图→双面布局→1,014 段 6 层布线→严格 DRC 全部 (0)→原生 3D→一键拉爆 4 层内电审板台（另附 2 层白棚成片归档于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保持主仓轻量化秒级克隆）</sub></p>
 
 </div>
 
@@ -59,19 +59,18 @@
   打开 [**Matrix V2 通用审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_matrix_v2.html) 或 [**Studio V3 白棚 9 幕展厅**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html)，逐帧查看 `J1` Type-C 槽孔冲突 `DRC 6 → 0` 自愈、1016-DPI X 光铜箔剥层与四色阻焊 PBR 工艺切换。
 
 <details>
-<summary><b>展开 76.8s 1080p 工业白棚演示成片章节时间轴（00:00 – 01:16.8 · 30fps）</b></summary>
+<summary><b>展开 72.0s 1080p 6 层旗舰实拍演示视频章节时间轴（00:00 – 01:12 · <a href="https://www.douyin.com/video/7724743690270281014">抖音在线观看</a>）</b></summary>
 
 | 时段 | 幕次内容 | 核心可核验镜头 |
 | :--- | :--- | :--- |
-| `00:00 – 00:06` | **实板物理拨动 SW1 开机** | 俯拍 60×35mm 实板通电 → 左滑终端握手 `lceda-pro` CLI |
-| `00:06 – 00:14` | **Bento 多 Skill 规格墙** | 展示 Phase 0 门禁、10 大 AI 反例零容忍与板卡参数 |
-| `00:14 – 00:22` | **双页规范原理图联审** | 白底双页原理图矢量生长 + 23 枚网络标签 + 官方审查 `0 P0 / 0 P1` |
-| `00:22 – 00:34` | **亮白制图桌磁力摆件与并发走线** | 57 器件对齐（19 阻容齐平、4×2 灯阵 4.80mm 等距）与 580 条走线实时布通 |
-| `00:34 – 00:42` | **异常自愈：橙色滑窗 DRC 6 → 0** | 真实 `J1` Type-C 槽孔冲突自动避让重铺 + 保存关闭重启回读 |
-| `00:42 – 00:50` | **3D X 光铜箔剥层与白棚五层解构** | 1016-DPI 实板阻焊、蚀刻铜箔、FR-4 + 71 金过孔柱、底层 GND 铺铜 |
-| `00:50 – 01:00` | **RV1 旋钮实时调频 + 示波器 + 180° 翻背** | TLC555C 三角波频率动态响应 + 4×2 呼吸灯阵实时联动 |
-| `01:00 – 01:07` | **四色工艺卡拍快切** | 哑光黑 / 嘉立创绿 / 工业红 / 冰川白阻焊切换 |
-| `01:07 – 01:16` | **开源交付墙与白棚终幕** | Gerber / BOM / PnP / 开源复现命令与 `#嘉立创EDA AI生态热身赛` 双标收尾 |
+| `00:00 – 00:04.6` | **悬疑惊叹式高能冷开场** | 6 层 3D 爆炸 86% 拉镜 → 嘉立创原生 3D 快旋 → 官方严格 DRC `全部 (0)` → 1,014 段 6 层铜皮闪切 |
+| `00:04.6 – 00:12.6` | **3 页 A4 规范原理图高速连线** | `1_PWR_BUCKBOOST` / `2_MCU_UCPD` / `3_SENSE_UI` 正交矢量绘制 + 官方深审 `0 P0 / 0 P1` |
+| `00:12.6 – 00:19.8` | **95 颗双面封装零碰撞磁力落位** | 顶层百瓦主功率走廊（`Q1–Q4 / L1 / RS1–RS2`）与底层贴芯晶振/阻容矩阵双面落位 + 实时飞线 |
+| `00:19.8 – 00:32.6` | **6 层 1,014 段走线 + 16 块实心铺铜** | 292 过孔液态生长 + USB 差分/开尔文等长偏差 `≤ 0.004 mm` + 614 处原生泪滴成型 |
+| `00:32.6 – 00:42.2` | **6 层独立叠层逐层透视 + 核心特写** | Top / In1(PGND) / In2(高速信号) / In3(6 分区电源) / In4(GND) / Bot 逐层巡检 + `STM32G431/SC8815` 特写 |
+| `00:42.2 – 00:52.0` | **官方严格 DRC 全部 (0) + 原生 3D 环绕** | 嘉立创官方 `pcb_Drc.check(true, true)` 实测 `全部 (0)` → 原生 3D 实板零干涉环绕 |
+| `00:52.0 – 01:07.2` | **套件内置 3D 物理审板台 6 层拉爆** | 0%→86% 一键拉爆 6 层真实 Gerber 与 4 层内电 + 四色阻焊切换 + `0 P0 / 0 P1` 审计与交互 iBOM 飞镜 |
+| `01:07.2 – 01:12.0` | **开源交付收尾** | 嘉立创原生 3D 英雄视角 + `#嘉立创EDA AI生态热身赛` 开源仓库与一键复现卡片 |
 
 </details>
 
@@ -221,7 +220,7 @@ curl -fsSL https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/
 - **加权目标验收表（实测完成度 `95%`，严格三态）**：[**ACCEPTANCE.md**](ACCEPTANCE.md)（P0 `85% / 85%` 全额达成，P1 `10% / 15%` 已达成含 6 层旗舰板 V7，余下 5% 如实标 `UNMEASURED`）
 - **双模型交叉复核与独立体检记录**：[**docs/review_v2_2.md**](docs/review_v2_2.md) · [**docs/multi_model_eval.md**](docs/multi_model_eval.md)（完整记录 Google Gemini + OpenAI Codex 双模型实测、独立第三方 Skill 交叉检查与待实测项）
 - **诚实局限与工程边界声明**：[**docs/limitations.md**](docs/limitations.md)（明确标注实物上电温升、5 A 整路径实测、6 层 U1.49 7 处盘中孔树脂塞孔确认、J1 20V / C4·C5·C7 25V 降额选型与晶振负载电容实测的 `UNMEASURED` 边界，绝不虚标）
-- **演示成片与纯 DSP 重渲**：76.8s 1080p 视频归档于独立 [**`media`**](https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media) 分支；本地无版权重渲运行 `python tools/render_studio_video.py`。
+- **旗舰实拍演示视频与纯 DSP 重渲**：72s 1080p 6 层旗舰实拍演示视频已公开发布于 [**抖音在线播放**](https://www.douyin.com/video/7724743690270281014)；另附 76.8s 2 层白棚成片归档于独立 [**`media`**](https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media) 分支，本地无版权重渲运行 `python tools/render_studio_video.py`。
 
 <details>
 <summary><b>English Summary — Quick Overview for International Hardware &amp; AI Developers</b></summary>
