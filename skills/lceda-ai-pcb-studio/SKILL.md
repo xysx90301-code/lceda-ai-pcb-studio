@@ -43,8 +43,12 @@ Apply this playbook on every schematic-to-PCB design, audit, or revision driven 
    - Never mutate the pristine master `.eprj3` directly: copy to a working snapshot first.
    - `save() === true` alone does NOT guarantee disk persistence. Always run **save → close → independent reopen → readback strict DRC** and record SHA-256 checksums of final manufacturing artifacts.
    - In schematics, pins connect to wires strictly by coordinate overlap — moving any pinned part even `1` grid unit disconnects nets unless reattached atomically and checked with `netlist diff = 0`.
-4. **Tri-State Verification Verdict (`PASS / FAIL / UNMEASURED`):**
+4. **Tri-State Verification Verdict (`PASS / FAIL / UNMEASURED`) & Anti-Cheat (`BASELINE_DRIFT`):**
    - Never emit `PASS` when external BOM/CPL/Gerber/real CLI checks were skipped or missing — explicitly report `UNMEASURED` with scope and limitations.
+   - Never "fix" DRC or audit failures by silently deleting components, nets, or switching variants (`BASELINE_DRIFT` forbidden).
+5. **Read-Only Blind Review Gates ("2 Mandatory + 2 On-Demand"):**
+   - Run an independent read-only adversarial review (pre-writing its termination criterion to prevent loops) at **2 mandatory gates**: (1) after schematic, before PCB import; (2) after routing & copper pour, before Gerber export.
+   - Trigger **2 on-demand gates** for multi-IC sourcing comparisons or post-placement on complex boards (`≥ 25` parts, double-sided SMD, external crystal/antenna, or switching power loops).
 
 ## 1. Zero-Tolerance AI PCB Anti-Pattern Blacklist ("0 DRC ≠ Production-Ready")
 
@@ -61,6 +65,9 @@ Reject and rework any of the following defects even if official DRC reports 0 er
 9. **Insufficient `PWR ↔ GND` clearance:** Enforce `≥ 0.30 mm` (`≤ 15 V`) or `≥ 0.50 mm` (`> 15 V`) instead of relying on global `0.15 mm` minimum.
 10. **Unrebuilt empty copper outlines** (missing `G36*` solid fills in Gerber) or unreadable/pad-overlapping silkscreen.
 11. **Mechanical body / courtyard collisions (`COURTYARD_OVERLAP`)**: Checking only pad-to-pad clearance misses physical body crashes (e.g., an SMB TVS crashing into an EC11 rotary encoder metal housing). Always audit full `(Layer 48 physical body ∪ Layer 3 silkscreen ∪ pads)` courtyards with `≥ 0.60 mm` same-layer air gap, align passive rows cleanly on uniform `0°` orientation, and verify zero text-on-pad / text-on-body silkscreen overlap via zoomed-in PNG inspection.
+12. **Same-group split-layer routing (`SPLIT_GROUP_LAYER`) & RT-32 unsplit T-junctions (`UNSPLIT_T_JUNCTION`)**: Differential pairs, 4-wire Kelvin sense pairs, and matched bus groups must traverse identical copper layer sets (or transition synchronously with `≤ 0.5 mm` via stagger); never land a branch trace endpoint mid-segment on an unsplit trunk.
+13. **BOM ↔ PickAndPlace ↔ LCSC C-code inconsistency (`BOM_PNP_MISMATCH` / `C_CODE_SPEC_CONFLICT`)**: Reconcile designators 3-way across BOM, PickAndPlace, and Gerber (`0` missing placed parts, `0` same-C-code conflicting footprint/MPN, consolidate duplicate same-value C-codes to avoid `¥20/part` JLCPCB SMT extended feeder fees).
+14. **Net naming & actual branch current discipline**: Use uppercase ASCII net names (`0` `$` or `NET#` placeholders, segmented suffixes across series/ESD parts); never substitute fuse ratings or protocol nominals for actual branch RMS heating / peak voltage-drop / worst-case parallel via sharing.
 
 ## 2. Standardized Trace Widths, Vias & JLCPCB Economy Bounds
 
@@ -96,7 +103,7 @@ python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --svg tmp/dia
 # Generate single-file interactive WebGL 3D PBR + 4-inner-plane explosion + iBOM Studio HTML
 python tools/build_3d_studio.py --case cases/00_pd100w_smartpower_6l --out tmp/review_3d.html
 
-# Execute all 7 regression & 11-fault negative-control test cases
+# Execute all 7 regression & 15-fault negative-control test cases
 python tools/verify_cases.py --case all
 
 # Launch interactive local 3D PBR Studio hub

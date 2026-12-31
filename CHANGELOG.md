@@ -2,6 +2,16 @@
 
 All notable changes to **LCEDA AI PCB Studio** are documented here.
 
+## [v2.4.0] — 2026-12-31
+
+### Added & Hardened
+- **4 New Industry-Standard Verification Gates & 15/15 Negative Controls (`11/11 → 15/15`)**:
+  - `tools/eprj3_audit.py`: Added `audit_bom_pnp_consistency()` for 3-way BOM ↔ PickAndPlace designator reconciliation (`BOM_PNP_MISMATCH` P0, cleanly excluding non-BOM board features `TP*/FID*/H*/MH*`), same-LCSC-C-code Footprint/MPN conflict detection (`C_CODE_SPEC_CONFLICT` P0), and duplicate same-Value+Footprint feeder-code detection (`DUPLICATE_FEEDER_CODE` P1).
+  - `tools/physics_audit.py`: Added **Same-Group Same-Layer Pair Gate** (`SPLIT_GROUP_LAYER` P0 — verifies matched differential/Kelvin pairs traverse identical copper layer sets), **RT-32 Unsplit T-Junction Gate** (`UNSPLIT_T_JUNCTION` P1), and **Net Naming Hygiene Audit** (`net_naming_issue_count` — uppercase ASCII, zero `$` / `NET#` placeholders).
+  - `tools/verify_cases.py`: Upgraded to **15/15 deterministic negative controls** (7/7 in `fault_guard` + 8/8 in `physics_guard`), and verified Case 0 (`PD100W_SmartPower_6L` V7) passes all 4 new gates cleanly: **`BOM=95/PnP=95` (0 conflicts, 0 duplicate feeder C-codes), `60/60` clean net names, `3/3` differential/Kelvin pairs on identical layers `[2, 16]`, and `0` RT-32 unsplit T-junctions**.
+- **Agent Skill & Knowledge Base Upgrade (`skills/lceda-ai-pcb-studio/SKILL.md`)**:
+  - Integrated "2 mandatory + 2 on-demand" read-only blind review gates, `BASELINE_DRIFT` anti-cheat rule, same-group same-layer & RT-32 unsplit-T checks, BOM/PnP/C-code reconciliation, and actual branch current (RMS/peak/worst-case via share) guidance; rebuilt `studio/review_pd100w_6l.html` and `docs/images/pd100w_6l_physics_diag.svg`.
+
 ## [v2.3.0] — 2026-12-27
 
 ### Added & Fixed

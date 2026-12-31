@@ -7,12 +7,12 @@
 <sub><i>Open-source AI PCB Skill, Native <code>.epcb2</code> Physics &amp; Courtyard Auditor, and Zero-Build 3D PBR + Interactive iBOM Workbench for EasyEDA Pro / JLCEDA Pro (<code>lceda-pro</code> CLI).</i></sub>
 
 <p>
-  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.3.0（6 层 V7 全零缺陷版）</b>
+  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.4.0（6 层 V7 全零缺陷 · 15 类负对照门禁版）</b>
 </p>
 
 [![CI](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml)
 [![Automated Suite](https://img.shields.io/badge/Automated%20Suite-7%2F7%20PASS-10b981.svg)](#五7-大可运行自动化测试案例含-6-层旗舰板与-11-类故障守卫)
-[![Fault Guards](https://img.shields.io/badge/Negative%20Controls-11%2F11%20Caught-0f766e.svg)](cases/04_fault_injection_guard/README.md)
+[![Fault Guards](https://img.shields.io/badge/Negative%20Controls-15%2F15%20Caught-0f766e.svg)](cases/04_fault_injection_guard/README.md)
 [![6L Flagship V7](https://img.shields.io/badge/6L%20100W%20PD%203.1%20V7-0%20DRC%20%C2%B7%200%20P0%20%C2%B7%200%20P1-ff4f00.svg)](cases/00_pd100w_smartpower_6l/README.md)
 [![JLCEDA CLI](https://img.shields.io/badge/JLCEDA%20Pro%20CLI-v4.1.128-2563eb.svg)](https://lceda.cn/page/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
@@ -28,7 +28,7 @@
   &nbsp;·&nbsp;
   <a href="ACCEPTANCE.md"><b>目标验收表（95%）</b></a>
   &nbsp;·&nbsp;
-  <a href="CHANGELOG.md"><b>v2.3.0 更新日志</b></a>
+  <a href="CHANGELOG.md"><b>v2.4.0 更新日志</b></a>
 </p>
 
 <a href="https://www.douyin.com/video/7724743690270281014">
@@ -48,13 +48,13 @@
 | 你日常会用到的场景 | 本套件开箱即用解决什么问题 |
 | :--- | :--- |
 | **1. 焊接与评审神器：3 秒给任意板卡出 3D 爆炸图 + 交互 iBOM** | 无需装 Node/Webpack，输入你自己的 2/4/6 层 `.eprj3` + Gerber ZIP，一行 Python 生成单文件交互 HTML：**1016-DPI 真实铜皮/阻焊/丝印 + 4 层内电滑块爆炸 + 四色阻焊切换 + 交互式焊接打卡 iBOM + 报错 3D 飞镜**，直接发同事或挂 GitHub Pages 浏览 |
-| **2. 投板前硬核体检：专抓官方 DRC = 0 却漏检的隐蔽废板雷区** | 零依赖直读原生 `.epcb2`（重放删除墓碑、解析 Layer 48 实体边界）与 2/4/6 层 Gerber：自动核验 **同层实体外框碰撞（`COURTYARD_OVERLAP`）、2/4L 盘中孔、阻容穿线、接点向外锐角、空心铺铜框（缺 `G36*`）、内电参考面信号污染、差分等长与功率铜皮/过孔阵**，严格输出 `PASS / FAIL / UNMEASURED` 三态裁决与 **11/11 负对照测试** |
+| **2. 投板前硬核体检：专抓官方 DRC = 0 却漏检的隐蔽废板雷区** | 零依赖直读原生 `.epcb2`（重放删除墓碑、解析 Layer 48 实体边界）与 2/4/6 层 Gerber/BOM/PnP：自动核验 **同层实体外框碰撞（`COURTYARD_OVERLAP`）、BOM↔PnP↔立创 C 码三向冲突（`BOM_PNP_MISMATCH`/`C_CODE_SPEC_CONFLICT`）、同组同层（`SPLIT_GROUP_LAYER`）、RT-32 未切开 T 分支（`UNSPLIT_T_JUNCTION`）、网名规范、2/4L 盘中孔、阻容穿线、接点向外锐角、空心铺铜框（缺 `G36*`）与内电参考面污染**，严格输出 `PASS / FAIL / UNMEASURED` 三态裁决与 **15/15 负对照测试** |
 | **3. 跨宿主 AI 绘板 Skill：让大模型画板不再乱猜料号和烧板** | 一条命令挂载 `skills/lceda-ai-pcb-studio/` 到 Claude Code / Codex / Cursor / Antigravity / Trae，强制执行 Phase 0 芯片手册与立创 C 编号反查、焊盘极性复核、保存关闭独立重开回读及 2 次熔断规则 |
 
 ### 10 秒在线试玩（免安装 / 免配置）
 
 - **旗舰 6 层 100W USB-C PD 3.1 智能数控电源 V7（95 器件 · 292 过孔 · 614 泪滴 · `0 DRC / 0 P0 / 0 P1`）**：  
-  打开 [**PD100W SmartPower 6L 3D 爆炸审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html) — 把底部 **「层爆炸」滑块拉到 80%**，直观透视真实 Gerber 渲染的 **L1 功率岛 / In1 完整 PGND / In2 屏蔽高速与开尔文层 / In3 六分区电源内电 / In4 完整 GND / L6 底层控制面**，右侧核验 **几何筛查 PASS（`0 P0 / 0 P1 / 0 外框碰撞 / 0 阻容穿线 / 0 非 45°`）**、95 颗交互焊接 iBOM 与各功率网络铜皮面积。
+  打开 [**PD100W SmartPower 6L 3D 爆炸审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html) — 把底部 **「层爆炸」滑块拉到 80%**，直观透视真实 Gerber 渲染的 **L1 功率岛 / In1 完整 PGND / In2 屏蔽高速与开尔文层 / In3 六分区电源内电 / In4 完整 GND / L6 底层控制面**，右侧核验 **几何与交付筛查 PASS（`0 P0 / 0 P1 / 0 外框碰撞 / 0 阻容穿线 / 0 非 45° / 0 同组异层 / 0 RT-32 未切开 T 分支 / 60/60 规范网名 / BOM 95↔PnP 95 零 C 码冲突`）**、95 颗交互焊接 iBOM 与各功率网络铜皮面积。
 - **2 层 60×35mm 矩阵实板 & 工业白棚 9 幕交互展厅**：  
   打开 [**Matrix V2 通用审板台**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_matrix_v2.html) 或 [**Studio V3 白棚 9 幕展厅**](https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/matrix_studio_v3.html)，逐帧查看 `J1` Type-C 槽孔冲突 `DRC 6 → 0` 自愈、1016-DPI X 光铜箔剥层与四色阻焊 PBR 工艺切换。
 

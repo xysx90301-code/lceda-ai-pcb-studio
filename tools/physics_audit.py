@@ -664,9 +664,15 @@ def run_physics_audit(
 
     missing_budgets = sorted(set(budgets) - power_report.keys())
 
-    # 7. Differential-pair & Kelvin sense length skew check
+    # 7. Differential-pair & Kelvin sense length skew + same-group same-layer check
+    net_layers: dict[str, set[int]] = defaultdict(set)
+    for s in traces:
+        if s["net"]:
+            net_layers[s["net"]].add(s["layer"])
+
     diff_pairs: list[dict[str, Any]] = []
     seen_pairs: set[str] = set()
+    split_group_layer_count = 0
     for net in sorted(net_stats):
         m = re.match(r"^(.+?)(_SP|_DP|_D\+|_P|_H|1P|2P|\+)$", net, re.IGNORECASE)
         if not m:
@@ -679,8 +685,22 @@ def run_physics_audit(
             lp = round(net_stats[net]["total_len_mm"], 3)
             ln = round(net_stats[partner]["total_len_mm"], 3)
             skew = round(abs(lp - ln), 3)
-            pair_status = "PASS" if skew <= 1.0 else "FAIL"
-            if pair_status == "FAIL":
+            layers_p = sorted(net_layers.get(net, set()))
+            layers_n = sorted(net_layers.get(partner, set()))
+            same_layers = layers_p == layers_n
+            if not same_layers:
+                split_group_layer_count += 1
+                findings.append({
+                    "severity": "P0",
+                    "code": "SPLIT_GROUP_LAYER",
+                    "net": f"{net}/{partner}",
+                    "layer": net_stats[net]["layer"],
+                    "x": net_stats[net]["sample_xy"][0],
+                    "y": net_stats[net]["sample_xy"][1],
+                    "message": f"Matched pair {net}/{partner} split across copper layers ({layers_p} vs {layers_n})",
+                })
+            pair_status = "PASS" if (skew <= 1.0 and same_layers) else "FAIL"
+            if skew > 1.0:
                 findings.append({
                     "severity": "P1",
                     "code": "DIFF_PAIR_SKEW",
@@ -690,7 +710,16 @@ def run_physics_audit(
                     "y": net_stats[net]["sample_xy"][1],
                     "message": f"Differential/Kelvin pair {net}/{partner} length skew {skew:.2f}mm (> 1.00mm limit)",
                 })
-            diff_pairs.append({"pair": f"{net} / {partner}", "len_p_mm": lp, "len_n_mm": ln, "skew_mm": skew, "status": pair_status})
+            diff_pairs.append({
+                "pair": f"{net} / {partner}",
+                "len_p_mm": lp,
+                "len_n_mm": ln,
+                "skew_mm": skew,
+                "layers_p": layers_p,
+                "layers_n": layers_n,
+                "same_layer": same_layers,
+                "status": pair_status,
+            })
 
     # 8. Same-layer mechanical body collision (P0: Layer 48 + PAD overlap > 0.25mm) & silkscreen box graze (P1)
     courtyard_overlap_count = 0
@@ -743,6 +772,54 @@ def run_physics_audit(
                         "message": f"Silkscreen outline overlap between {a['des']} and {b['des']} on L{a['layer']} ({sox:.2f}x{soy:.2f}mm)",
                     })
 
+    # 9. Net naming hygiene (official Dec 30 net_naming rule: uppercase ASCII, no $, spaces, or NET# placeholders)
+    net_naming_issues = [
+        n for n in sorted(net_stats)
+        if (
+            not n.isascii()
+            or " " in n
+            or "__" in n
+            or n.startswith("_")
+            or n.endswith("_")
+            or "$" in n
+            or n != n.upper()
+            or (n.startswith("NET") and n[3:].isdigit())
+        )
+    ]
+
+    # 10. RT-32 Unsplit T-junction check (trace endpoint landing inside another same-net same-layer segment)
+    unsplit_t_count = 0
+    traces_by_nl: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
+    for s in traces:
+        if s["net"]:
+            traces_by_nl[(s["net"], s["layer"])].append(s)
+    for (net, layer), segs in traces_by_nl.items():
+        for i, s1 in enumerate(segs):
+            for px, py in ((s1["x1"], s1["y1"]), (s1["x2"], s1["y2"])):
+                for j, s2 in enumerate(segs):
+                    if i == j:
+                        continue
+                    ax, ay, bx, by = s2["x1"], s2["y1"], s2["x2"], s2["y2"]
+                    if math.hypot(px - ax, py - ay) < 0.02 or math.hypot(px - bx, py - by) < 0.02:
+                        continue
+                    vx, vy = bx - ax, by - ay
+                    l2 = vx * vx + vy * vy
+                    if l2 < 1e-8:
+                        continue
+                    t = ((px - ax) * vx + (py - ay) * vy) / l2
+                    if 0.02 < t < 0.98 and math.hypot(px - (ax + t * vx), py - (ay + t * vy)) < 0.02:
+                        unsplit_t_count += 1
+                        findings.append({
+                            "severity": "P1",
+                            "code": "UNSPLIT_T_JUNCTION",
+                            "net": net,
+                            "layer": layer,
+                            "x": round(px, 2),
+                            "y": round(py, 2),
+                            "message": f"RT-32 unsplit T-junction on {net} L{layer} at ({px:.2f}, {py:.2f})",
+                        })
+                        break
+
     p0_cnt = sum(1 for f in findings if f["severity"] == "P0")
     p1_cnt = sum(1 for f in findings if f["severity"] == "P1")
     verdict = "FAIL" if p0_cnt > 0 else "PASS"
@@ -767,6 +844,9 @@ def run_physics_audit(
             "passthrough_count": passthrough_count,
             "inner_plane_signal_count": inner_signal_count,
             "courtyard_overlap_count": courtyard_overlap_count,
+            "split_group_layer_count": split_group_layer_count,
+            "unsplit_t_count": unsplit_t_count,
+            "net_naming_issue_count": len(net_naming_issues),
         },
         "unmeasured_budgets": missing_budgets,
         "power_model": "IPC-2221 trace estimate only, 20 C rise. Via sum assumes 0.5 A per parallel via. Pour areas are design envelopes.",

@@ -1,12 +1,12 @@
-"""LCEDA AI PCB Studio — 7-Case Automated Verification & 11-Fault Negative-Control Suite.
+"""LCEDA AI PCB Studio — 7-Case Automated Verification & 15-Fault Negative-Control Suite.
 
 Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling):
-  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply V7 (95 comps, 292 vias, 614 teardrops, DRC 681->0, 0 P0 / 0 P1, 4 inner planes)
+  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply V7 (95 comps, 292 vias, 614 teardrops, DRC 681->0, 0 P0 / 0 P1, 0 net-naming / 0 split-layer / 0 unsplit-T / 95-95 BOM-PnP)
   Case 1 (matrix_v2)    : 2-layer 60x35mm BREATH-555 Matrix V2 (.eprj3 + Gerber + BOM + PnP + DRC 6->0 + 1016-DPI PBR)
   Case 2 (ring_v1)      : 2-layer 52x45mm BREATH-555 Ring V1 (.eprj3 + Gerber + BOM + PnP + Phase 0 HTML)
-  Case 3 (fault_guard)  : 5 CAM & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate)
+  Case 3 (fault_guard)  : 7 CAM, BOM/PnP & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate, BOM/PnP mismatch, same-C-code spec conflict)
   Case 4 (gerber_pbr)   : Live RS-274X Gerber -> 7-layer 1016-DPI PBR rasterization end-to-end verification
-  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 6 injected physics/courtyard faults (11/11 total guards) + SVG
+  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 8 injected physics/courtyard/same-layer/RT-32 faults (15/15 total guards) + SVG
   Case 6 (studio_gen)   : Live universal any-board 3D PBR + iBOM + click-to-fly error pin HTML generator smoke test
 
 Usage:
@@ -31,7 +31,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.build_3d_studio import build_3d_studio_html
-from tools.eprj3_audit import audit_cad_geometry, audit_case_dir, audit_gerber_zip
+from tools.eprj3_audit import audit_bom_pnp_consistency, audit_cad_geometry, audit_case_dir, audit_gerber_zip
 from tools.gerber_to_pbr import BoardRasterizer, rasterize_gerber_zip
 from tools.physics_audit import parse_epcb2, render_diagnostic_svg, run_physics_audit
 
@@ -77,9 +77,13 @@ def case_pd100w_6l() -> bool:
     assert s["layer_count"] == 6 and s["components"] == 95 and s["vias"] == 292, s
     assert s["non45_count"] == 0 and s["outward_acute_count"] == 0 and s["passthrough_count"] == 0 and s["inner_plane_signal_count"] == 0, s
     assert s.get("courtyard_overlap_count", 0) == 0, s
+    assert s.get("split_group_layer_count", 0) == 0 and s.get("unsplit_t_count", 0) == 0 and s.get("net_naming_issue_count", 0) == 0, s
+    recon = report["bom_pnp_reconciliation"]
+    assert recon["verdict"] == "PASS" and recon["bom_designators"] == 95 and recon["pnp_designators"] == 95, recon
+    assert recon["c_code_conflicts"] == 0 and recon["duplicate_feeder_codes"] == 0, recon
     assert len(phys["differential_pairs"]) == 3, phys["differential_pairs"]
     for dp in phys["differential_pairs"]:
-        assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.05, dp
+        assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.05 and dp["same_layer"], dp
 
     assert (case_dir / "docs" / "PD100W_Phase0_Preview.html").is_file()
     assert (case_dir / "outputs" / "PD100W_SmartPower_6L_Schematic_Review.html").is_file()
@@ -95,7 +99,7 @@ def case_pd100w_6l() -> bool:
     print(
         f"[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L V7 .eprj3 + Gerber (G36 GTL={g36['Gerber_TopLayer.GTL']}/GBL={g36['Gerber_BottomLayer.GBL']}/"
         f"G1={g36['Gerber_InnerLayer1.G1']}/G3={g36['Gerber_InnerLayer3.G3']}/G4={g36['Gerber_InnerLayer4.G4']}, vias=292, teardrops={report['eprj3']['epcb2_active_primitives']['TEARDROP']}), "
-        f"95 comps, 0 P0 / 0 P1 / 0 courtyard_overlap / 0 non45 / 0 acute / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
+        f"95 comps (BOM=95/PnP=95, 0 C-code conflicts), 0 P0 / 0 P1 / 0 courtyard / 0 split-layer / 0 unsplit-T / 0 net-naming / 0 acute, diff/Kelvin skew ({skews}), 6L 4-inner-plane 3D studio verified."
     )
     return True
 
@@ -213,9 +217,25 @@ def case_fault_guard() -> bool:
         r5 = audit_case_dir(partial_case, expect_layers=2)
         assert r5["overall_verdict"] == "UNMEASURED" and r5["bom"]["verdict"] == "UNMEASURED" and r5["pnp"]["verdict"] == "UNMEASURED", r5
 
+        # Fault 6: BOM vs PickAndPlace designator mismatch (missing U1 in PnP)
+        bom6 = tmp / "bom6.csv"
+        pnp6 = tmp / "pnp6.csv"
+        bom6.write_text("Designator,Value,Footprint,Manufacturer Part,Supplier Part\nU1,STM32,QFN48,STM32G431,C529076\nR1,10k,0603,0603WAF1002,C25804\n", encoding="utf-8")
+        pnp6.write_text("Designator,Mid X,Mid Y,Layer,Rotation\nR1,10,10,TopLayer,0\n", encoding="utf-8")
+        r6 = audit_bom_pnp_consistency(bom6, pnp6)
+        assert r6["verdict"] == "FAIL" and any(f["code"] == "BOM_PNP_MISMATCH" for f in r6["findings"]), r6
+
+        # Fault 7: Same LCSC C-code mapped to conflicting Value/Footprint specs
+        bom7 = tmp / "bom7.csv"
+        pnp7 = tmp / "pnp7.csv"
+        bom7.write_text("Designator,Value,Footprint,Manufacturer Part,Supplier Part\nR1,10k,0603,0603WAF1002,C25804\nR2,100k,0603,0603WAF1003,C25804\n", encoding="utf-8")
+        pnp7.write_text("Designator,Mid X,Mid Y,Layer,Rotation\nR1,10,10,TopLayer,0\nR2,15,10,TopLayer,0\n", encoding="utf-8")
+        r7 = audit_bom_pnp_consistency(bom7, pnp7)
+        assert r7["verdict"] == "FAIL" and any(f["code"] == "C_CODE_SPEC_CONFLICT" for f in r7["findings"]), r7
+
     print(
-        "[PASS] Case 3 (fault_guard): 5/5 CAM & tri-state negative controls verified — caught empty G36* pour, missing GKO, "
-        "non-45° trace, 2L Via-in-Pad, and enforced tri-state UNMEASURED gate when BOM/PnP missing."
+        "[PASS] Case 3 (fault_guard): 7/7 CAM, BOM/PnP & tri-state negative controls verified — caught empty G36* pour, missing GKO, "
+        "non-45° trace, 2L Via-in-Pad, tri-state UNMEASURED gate, BOM/PnP mismatch, and same-C-code spec conflict."
     )
     return True
 
@@ -313,14 +333,32 @@ def case_physics_guard() -> bool:
     c_b["courtyard"] = c_a["courtyard"]
     assert run_physics_audit(b6)["summary"]["courtyard_overlap_count"] == 0
 
+    # Physics Fault 7: Same-group same-layer violation (USB_DP on L1 while USB_DM on L2)
+    b7 = copy.deepcopy(m2_board)
+    b7["traces"].extend([
+        {"id": "f_sl1", "net": "USB_DP", "layer": 1, "x1": 20.0, "y1": 10.0, "x2": 30.0, "y2": 10.0, "width_mm": 0.20, "length_mm": 10.0},
+        {"id": "f_sl2", "net": "USB_DM", "layer": 2, "x1": 20.0, "y1": 10.5, "x2": 30.0, "y2": 10.5, "width_mm": 0.20, "length_mm": 10.0},
+    ])
+    r7 = run_physics_audit(b7)
+    assert r7["verdict"] == "FAIL" and any(f["code"] == "SPLIT_GROUP_LAYER" for f in r7["findings"]), r7
+
+    # Physics Fault 8: RT-32 unsplit T-junction (branch endpoint landing inside main trunk)
+    b8 = copy.deepcopy(m2_board)
+    b8["traces"].extend([
+        {"id": "f_ut1", "net": "SPI_MOSI", "layer": 1, "x1": 10.0, "y1": 25.0, "x2": 30.0, "y2": 25.0, "width_mm": 0.20, "length_mm": 20.0},
+        {"id": "f_ut2", "net": "SPI_MOSI", "layer": 1, "x1": 20.0, "y1": 25.0, "x2": 20.0, "y2": 32.0, "width_mm": 0.20, "length_mm": 7.0},
+    ])
+    r8 = run_physics_audit(b8)
+    assert any(f["code"] == "UNSPLIT_T_JUNCTION" and f["net"] == "SPI_MOSI" for f in r8["findings"]), r8
+
     with tempfile.TemporaryDirectory(prefix="lceda_svg_") as td:
         svg_p = Path(td) / "diag.svg"
         render_diagnostic_svg(m2_board, m2_audit, svg_p)
         assert svg_p.is_file() and "<svg" in svg_p.read_text(encoding="utf-8")
 
     print(
-        "[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 6/6 injected physics faults caught "
-        "(IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew, mechanical courtyard overlap) + SVG verified."
+        "[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 8/8 injected physics faults caught "
+        "(IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew, courtyard overlap, split-group layer, RT-32 unsplit-T) + SVG verified."
     )
     return True
 

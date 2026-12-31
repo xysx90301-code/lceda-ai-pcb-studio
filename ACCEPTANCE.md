@@ -3,7 +3,7 @@
 > 参赛话题：**#嘉立创EDA AI生态热身赛**  
 > 裁决原则：严格执行三态裁决 **`PASS` / `FAIL` / `UNMEASURED`**——凡缺少真实文件、实跑命令或外部复核证据的项目，一律诚实标为 `UNMEASURED`，绝不虚标 `PASS`。
 
-## 1. 加权目标达成总览（v2.3.0 · 6 层 V7 全零缺陷与双模型交叉收口版）
+## 1. 加权目标达成总览（v2.4.0 · 6 层 V7 全零缺陷 + 15 类确定性负对照门禁版）
 
 本验收表与赛事立项目标严格 1 对 1 对齐：核心 **P0 目标权重 85%**，进阶 **P1 目标权重 15%**。
 
@@ -13,7 +13,7 @@
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- |
 | **G1** | P0 | Phase 0 HTML-First 预审门禁与可一键安装的 AI Agent Skill | 输出可跨宿主挂载的 `SKILL.md`、一键安装脚本、知识库与 4 阶段提示词模板；实板案例均具备独立 Phase 0 交互式 HTML 预审页 | 15% | **PASS** | `skills/lceda-ai-pcb-studio/SKILL.md`、`scripts/install.ps1` / `install.sh` 及 Case 0 / Case 1 / Case 2 Phase 0 交互预审 HTML 全部就绪 |
 | **G2** | P0 | 原生 `lceda-pro` CLI 端到端落地多套 0-DRC 实板工程与完整制造包 | 公开真实 `.eprj3` + RS-274X Gerber + BOM + PnP + 官方原理图只读审查报告；运行 `python tools/eprj3_audit.py --case <dir> --strict` 全部 `PASS` | 20% | **PASS** | Case 0 V7（6L `70×50mm`, 95 comps, 292 vias, 614 teardrops, `G36*` GTL=158/GBL=354/G1=1/G3=6/G4=1）、Case 1（2L `60×35mm`, 71 vias）、Case 2（2L `52×45mm`, 127 vias）全部 `PASS` |
-| **G3** | P0 | 原生 `.epcb2` 物理深审与 11 类确定性故障注入守卫（反循环论证） | 零依赖多区段 `.epcb2` 解析、实体外框碰撞（`COURTYARD_OVERLAP`）、IPC-2221 线段载流估算与铜皮面积/过孔阵统计、接点向外锐角、2/4L 盘中孔、阻容穿线、内层参考面、差分偏差审计与 2D SVG；`verify_cases.py --case fault_guard` & `physics_guard` 共 11/11 故障全拦截 | 25% | **PASS** | Case 0 V7（`DRC 681 → 0` + **`0 P0 / 0 P1 / 0 外框碰撞 / 0 锐角`**）与 Case 1（`DRC 6 → 0`）自愈落盘；Case 3（5 类 CAM/三态）+ Case 5（6 类物理/机械碰撞）共 **11/11 拦截**，产出 6L/2L 2D 诊断 SVG |
+| **G3** | P0 | 原生 `.epcb2` 物理深审、BOM/PnP 三向对账与 15 类确定性故障注入守卫（反循环论证） | 零依赖多区段 `.epcb2` 解析、实体外框碰撞（`COURTYARD_OVERLAP`）、BOM↔PnP 位号与同立创 C 码规格冲突、差分/开尔文同组同层（`SPLIT_GROUP_LAYER`）、RT-32 未切开 T 分支（`UNSPLIT_T_JUNCTION`）、网名规范、IPC-2221 线段载流与铜皮/过孔阵、接点向外锐角、2/4L 盘中孔、阻容穿线与内层参考面审计；`verify_cases.py --case fault_guard` & `physics_guard` 共 15/15 故障全拦截 | 25% | **PASS** | Case 0 V7（`DRC 681 → 0` + **`0 P0 / 0 P1 / 0 外框碰撞 / 0 同组异层 / 0 RT-32 未切开 T / 60/60 规范网名 / BOM 95↔PnP 95 0 C 码冲突`**）与 Case 1（`DRC 6 → 0`）自愈落盘；Case 3（7 类 CAM/BOM/三态）+ Case 5（8 类物理/机械/同层/RT-32）共 **15/15 拦截**，产出 6L/2L 2D 诊断 SVG |
 | **G4** | P0 | 通用 1016-DPI Gerber PBR 光栅化 + 任意 2/4/6 层板卡一键 3D 审板台与 iBOM | `tools/gerber_to_pbr.py` 自动识别任意 `.GKO` 板框并支持多轮廓空洞填充；`tools/build_3d_studio.py` 输入任意 `.eprj3` + Gerber ZIP 自动产出单文件交互 3D PBR（含 4 内电爆炸）+ iBOM + 报错飞镜 HTML 并上线 Pages | 15% | **PASS** | Case 4 实时光栅化 `2400×1400 px`；Case 0（6L V7 4 内电爆炸 `review_pd100w_6l.html`）+ Case 6（2L `review_matrix_v2.html` / `review_ring_v1.html` / `matrix_studio_v3.html`）全上线 Pages |
 | **G5** | P0 | 双版本自动化 CI 回归、隐私零泄露与独立媒体分支规范 | GitHub Actions（Actions v6）在 Python 3.11 / 3.12 自动运行 `check_no_secrets.py` + 7 项测试案例 + 6L/2L 严格 CAM/物理审计；主仓与大视频分离 | 10% | **PASS** | GitHub Actions 双矩阵 CI 全绿；`check_no_secrets.py` 0 违规；`main` 分支保持轻量化，76.8s MP4 独立存于 `media` 分支 |
 | **G6** | P1 | 无版权程序化配乐 1080p 演示成片与一键重渲管线 | 提供跨平台 Chrome CDP + FFmpeg + 纯 Python DSP 成片渲染器，并交付 1080p 旗舰演示成片 | 5% | **PASS** | 72s 6 层 100W 旗舰实拍演示成片已上线 [抖音](https://www.douyin.com/video/7724743690270281014)；`tools/render_studio_video.py` 已脱敏并内置纯 DSP 音效，`BREATH_555_Matrix_Studio_V3.mp4` 归档于 `media` 分支 |
@@ -22,7 +22,7 @@
 
 ---
 
-## 2. 本机全量复现记录（v2.3.0 · 2026-12-27）
+## 2. 本机全量复现记录（v2.4.0 · 2026-12-31）
 
 运行环境：Windows 11 · Python 3.12.10 · JLCEDA Pro CLI `v4.1.128.eafc08c8`
 
@@ -31,13 +31,13 @@ $ python tools/check_no_secrets.py
 [PASS] Secret & hardcoded-path hygiene scan clean (0 violations).
 
 $ python tools/verify_cases.py --case all
-[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L V7 .eprj3 + Gerber (G36 GTL=158/GBL=354/G1=1/G3=6/G4=1, vias=292, teardrops=614), 95 comps, 0 P0 / 0 P1 / 0 courtyard_overlap / 0 non45 / 0 acute / 0 passthrough / 0 In1-In3-In4 signal, diff/Kelvin skew (INA_SP=0.001mm, SNS1P=0.001mm, USB_DP=0.004mm), 6L 4-inner-plane 3D studio verified.
+[PASS] Case 0 (pd100w_6l): 70.0x50.0mm 6L V7 .eprj3 + Gerber (G36 GTL=158/GBL=354/G1=1/G3=6/G4=1, vias=292, teardrops=614), 95 comps (BOM=95/PnP=95, 0 C-code conflicts), 0 P0 / 0 P1 / 0 courtyard / 0 split-layer / 0 unsplit-T / 0 net-naming / 0 acute, diff/Kelvin skew (INA_SP=0.001mm, SNS1P=0.001mm, USB_DP=0.004mm), 6L 4-inner-plane 3D studio verified.
 [PASS] Case 1 (matrix_v2): 60.0x35.0mm 2L .eprj3 + Gerber (G36 Top=5/Bot=1, vias=71), DRC 6->0 (passed), 57 comps, matrix_pitch=[4.8, 4.8, 4.8]mm, via_in_pad=0, non45=0, 7x 2400x1400 PBR textures.
 [PASS] Case 2 (ring_v1): 52.0x45.0mm 2L .eprj3 + Gerber (G36 Top=14/Bot=2, vias=127), BOM (29 rows) & PnP (57 rows) + Phase 0 HTML verified.
-[PASS] Case 3 (fault_guard): 5/5 CAM & tri-state negative controls verified — caught empty G36* pour, missing GKO, non-45° trace, 2L Via-in-Pad, and enforced tri-state UNMEASURED gate when BOM/PnP missing.
+[PASS] Case 3 (fault_guard): 7/7 CAM, BOM/PnP & tri-state negative controls verified — caught empty G36* pour, missing GKO, non-45° trace, 2L Via-in-Pad, tri-state UNMEASURED gate, BOM/PnP mismatch, and same-C-code spec conflict.
 [PASS] Case 4 (gerber_pbr): live 1016-DPI rasterization succeeded -> 2400x1400 px, 7 PBR masks + composite preview, drill_hits=154.
-[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 6/6 injected physics faults caught (IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew, mechanical courtyard overlap) + SVG verified.
-[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated (..., 57 3D comps, 71 vias, verdict=PASS).
+[PASS] Case 5 (physics_guard): real .epcb2 IPC-2152 & geometry baselines PASS + 8/8 injected physics faults caught (IPC-2152 undersized, inner-plane signal, outward acute trap, R-passthrough, diff-pair skew, courtyard overlap, split-group layer, RT-32 unsplit-T) + SVG verified.
+[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated (156.5 KB, 57 3D comps, 71 vias, verdict=PASS).
 
 ALL 7/7 VERIFICATION CASE(S) PASSED.
 ```

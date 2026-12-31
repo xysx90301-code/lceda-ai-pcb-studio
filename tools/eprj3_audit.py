@@ -366,6 +366,104 @@ def audit_csv_artifact(csv_path: Path | None, kind: str) -> dict[str, Any]:
     return {"verdict": "PASS", "kind": kind, "path": csv_path.name, "rows": rows, "sha256": sha256_file(csv_path)}
 
 
+def _read_csv_dict_rows(csv_path: Path) -> list[dict[str, str]]:
+    raw = csv_path.read_bytes()
+    encs = ("utf-16",) if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else ("utf-8-sig", "utf-8", "gb18030", "utf-16", "latin-1")
+    for enc in encs:
+        try:
+            txt = raw.decode(enc)
+            lines = [ln for ln in txt.splitlines() if ln.strip()]
+            if not lines:
+                return []
+            delim = "\t" if lines[0].count("\t") > lines[0].count(",") else ","
+            rows = list(csv.DictReader(lines, delimiter=delim))
+            if rows and any(k and "designator" in k.lower() for k in rows[0].keys()):
+                return rows
+        except Exception:
+            continue
+    return []
+
+
+def audit_bom_pnp_consistency(bom_path: Path | None, pnp_path: Path | None) -> dict[str, Any]:
+    """3-way BOM <-> PickAndPlace designator reconciliation + LCSC C-code conflict & SMT feeder-fee audit."""
+    if bom_path is None or pnp_path is None or not bom_path.is_file() or not pnp_path.is_file():
+        return {
+            "verdict": "UNMEASURED",
+            "reason": "Both BOM and PickAndPlace CSV are required for 3-way reconciliation.",
+            "findings": [],
+        }
+    bom_rows = _read_csv_dict_rows(bom_path)
+    pnp_rows = _read_csv_dict_rows(pnp_path)
+    if not bom_rows or not pnp_rows:
+        return {"verdict": "FAIL", "reason": "BOM or PickAndPlace CSV could not be parsed.", "findings": []}
+
+    non_bom_rx = re.compile(r"^(TP|FID|H|MH)\d+$", re.IGNORECASE)
+    bom_des: set[str] = set()
+    c_code_specs: dict[str, set[tuple[str, str, str]]] = {}
+    val_fp_codes: dict[tuple[str, str], set[str]] = {}
+
+    for r in bom_rows:
+        for d in (r.get("Designator") or "").split(","):
+            ds = d.strip()
+            if ds:
+                bom_des.add(ds)
+        cc = (r.get("Supplier Part") or r.get("LCSC Part") or "").strip().upper()
+        val = (r.get("Value") or r.get("Comment") or "").strip()
+        fp = (r.get("Footprint") or "").strip()
+        mpn = (r.get("Manufacturer Part") or "").strip()
+        if cc:
+            spec_key = (fp, mpn) if mpn else (val, fp)
+            c_code_specs.setdefault(cc, set()).add(spec_key)
+        if val and fp and cc:
+            val_fp_codes.setdefault((val.lower(), fp.lower()), set()).add(cc)
+
+    pnp_des = {(r.get("Designator") or "").strip() for r in pnp_rows if (r.get("Designator") or "").strip()}
+    bom_only = sorted(bom_des - pnp_des)
+    pnp_only_all = sorted(pnp_des - bom_des)
+    pnp_non_bom = [d for d in pnp_only_all if non_bom_rx.match(d)]
+    pnp_only_real = [d for d in pnp_only_all if not non_bom_rx.match(d)]
+
+    conflicts = {k: sorted(list(v)) for k, v in c_code_specs.items() if len(v) > 1}
+    dup_feeders = {f"{k[0]}@{k[1]}": sorted(list(v)) for k, v in val_fp_codes.items() if len(v) > 1}
+
+    findings: list[dict[str, Any]] = []
+    if bom_only or pnp_only_real:
+        findings.append({
+            "severity": "P0",
+            "code": "BOM_PNP_MISMATCH",
+            "bom_only": bom_only,
+            "pnp_only": pnp_only_real,
+            "message": f"Designator mismatch between BOM and PnP (bom_only={len(bom_only)}, pnp_only={len(pnp_only_real)}).",
+        })
+    if conflicts:
+        findings.append({
+            "severity": "P0",
+            "code": "C_CODE_SPEC_CONFLICT",
+            "conflicts": conflicts,
+            "message": f"{len(conflicts)} LCSC C-code(s) mapped to conflicting Value/Footprint/MPN specifications.",
+        })
+    if dup_feeders:
+        findings.append({
+            "severity": "P1",
+            "code": "DUPLICATE_FEEDER_CODE",
+            "duplicates": dup_feeders,
+            "message": f"{len(dup_feeders)} Value+Footprint group(s) split across multiple LCSC C-codes (extra SMT feeder fee).",
+        })
+
+    verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
+    return {
+        "verdict": verdict,
+        "bom_designators": len(bom_des),
+        "pnp_designators": len(pnp_des),
+        "bom_only": bom_only,
+        "pnp_only": pnp_only_real,
+        "pnp_non_bom_features": pnp_non_bom,
+        "c_code_conflicts": len(conflicts),
+        "duplicate_feeder_codes": len(dup_feeders),
+        "findings": findings,
+    }
+
+
 def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str, Any]:
     out_dir = case_dir / "outputs"
     proj_dir = case_dir / "project"
@@ -383,8 +481,18 @@ def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str
     )
     bom_res = audit_csv_artifact(bom_candidates[0] if bom_candidates else None, "BOM")
     pnp_res = audit_csv_artifact(pnp_candidates[0] if pnp_candidates else None, "PickAndPlace")
+    recon_res = audit_bom_pnp_consistency(
+        bom_candidates[0] if bom_candidates else None,
+        pnp_candidates[0] if pnp_candidates else None,
+    )
 
-    sub_verdicts = [eprj_res["verdict"], gerber_res["verdict"], bom_res["verdict"], pnp_res["verdict"]]
+    sub_verdicts = [
+        eprj_res["verdict"],
+        gerber_res["verdict"],
+        bom_res["verdict"],
+        pnp_res["verdict"],
+        recon_res["verdict"],
+    ]
     if "FAIL" in sub_verdicts:
         overall = "FAIL"
     elif "UNMEASURED" in sub_verdicts:
@@ -399,6 +507,7 @@ def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str
         "gerber": gerber_res,
         "bom": bom_res,
         "pnp": pnp_res,
+        "bom_pnp_reconciliation": recon_res,
     }
 
 

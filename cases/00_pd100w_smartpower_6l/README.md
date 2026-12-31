@@ -1,8 +1,8 @@
 # Case 0（旗舰 6 层 V7 · 0 DRC · 0 P0 · 0 P1）：PD100W_SmartPower_6L — 100W USB-C PD 3.1 双向升降压智能数控电源
 
-> **#嘉立创EDA AI生态热身赛 · AI Agent 赛道 旗舰实测工程（v2.3.0 · V7 双模型交叉审计收口版）**
+> **#嘉立创EDA AI生态热身赛 · AI Agent 赛道 旗舰实测工程（v2.4.0 · V7 双模型交叉审计 + 15 类负对照全绿版）**
 >
-> **实测状态（2026-12-27，严格三态）**：Phase 0 预审 **PASS** · 3 页 A4 原理图 **PASS**（官方 SCH DRC 3/3 页 0 错误 / 官方 `easyeda-schematic-review` **0 P0 · 0 P1** / 322 有效连接引脚与 PCB 0 差异）· 6 层 PCB 官方严格 DRC **PASS（681 → 0 违例，独立保存关闭重开二次回读 `passed: true`）** · 6 层 Gerber/BOM/PnP 三态审计 **PASS** · 原生 `.epcb2` 物理深审 **PASS（0 P0 / 0 P1 / 0 外框碰撞 / 0 锐角 / 0 非 45° / 0 阻容穿线 / 0 内电层污染 / 614 原生泪滴）** · 6 层 4 内电爆炸 3D 审板台 **PASS（已上线 GitHub Pages）**；整路径 5A 温升、6 层盘中孔填孔工艺确认与 20V/25V 选型降额实测诚实标为 **UNMEASURED**。
+> **实测状态（2026-12-31，严格三态）**：Phase 0 预审 **PASS** · 3 页 A4 原理图 **PASS**（官方 SCH DRC 3/3 页 0 错误 / 官方 `easyeda-schematic-review` **0 P0 · 0 P1** / 322 有效连接引脚与 PCB 0 差异）· 6 层 PCB 官方严格 DRC **PASS（681 → 0 违例，独立保存关闭重开二次回读 `passed: true`）** · 6 层 Gerber/BOM/PnP 三向对账 **PASS（BOM 95 ↔ PnP 95 零差集 / 0 同 C 码规格冲突 / 0 重复换料 C 码）** · 原生 `.epcb2` 物理深审 **PASS（0 P0 / 0 P1 / 0 外框碰撞 / 0 锐角 / 0 非 45° / 0 阻容穿线 / 0 内电层污染 / 0 同组异层 / 0 RT-32 未切开 T 分支 / 60/60 规范网名 / 614 原生泪滴）** · 6 层 4 内电爆炸 3D 审板台 **PASS（已上线 GitHub Pages）**；整路径 5A 温升、6 层盘中孔填孔工艺确认与 20V/25V 选型降额实测诚实标为 **UNMEASURED**。
 
 <p align="center">
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>在线体验 6 层 V7 四内电爆炸 3D PBR + 95 器件交互 iBOM 审板台 →</b></a>
