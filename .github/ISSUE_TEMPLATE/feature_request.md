@@ -1,12 +1,12 @@
 ---
-name: Feature Request
-about: Suggest a new PCB/DFM audit rule, 3D viewer enhancement, or Skill capability
-title: "[Feature] "
+name: 功能建议（新规则 / 3D 体验 / Skill 优化）
+about: 建议新增 PCB 物理检查项、3D 审板台交互功能或 AI Skill 规范
+title: "[建议] "
 labels: enhancement
 ---
 
-## Problem / Use Case
-What PCB review, DFM, or AI workflow pain point does this solve?
+## 你想解决什么画板/审板痛点？
+描述你在日常用嘉立创 EDA 画板、审板、焊接或配合 AI 绘板时遇到的真实痛点。
 
-## Proposed Solution
-Describe the desired check, CLI flag, or UI behavior (and how we can test it with a deterministic negative control).
+## 期望的效果
+描述希望新增的检查规则、命令行参数或 3D 审板台交互效果。

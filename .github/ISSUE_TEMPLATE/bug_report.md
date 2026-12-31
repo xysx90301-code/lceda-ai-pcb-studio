@@ -1,22 +1,22 @@
 ---
-name: Bug Report
-about: Report a bug, false positive, or false negative in the auditor or 3D studio
+name: 问题反馈（Bug / 误报 / 漏报）
+about: 反馈审板脚本报错、3D 审板台显示异常，或物理体检误报/漏报
 title: "[Bug] "
 labels: bug
 ---
 
-## Summary
-A brief description of the issue.
+## 问题描述
+简要说明你遇到了什么问题（例如：某块板卡生成 3D 失败、某个封装外框误报碰撞等）。
 
-## Environment
-- OS: (Windows / macOS / Linux)
-- Python version:
-- JLCEDA Pro / EasyEDA Pro version (if applicable):
+## 运行环境
+- 操作系统：（Windows 10/11 / macOS / Linux）
+- Python 版本：
+- 嘉立创 EDA 专业版版本（如涉及 CLI）：
 
-## Steps to Reproduce
-1. Command executed:
-2. Expected result:
-3. Actual result / traceback:
+## 复现步骤
+1. 执行的命令：
+2. 预期结果：
+3. 实际结果 / 报错日志：
 
-## Minimal Sample (Optional)
-Attach a minimal `.epcb2` / Gerber / BOM snippet if possible.
+## 最小复现材料（可选）
+如方便，可附上脱敏后的报错截图或最小 `.epcb2` / Gerber / BOM 片段。
