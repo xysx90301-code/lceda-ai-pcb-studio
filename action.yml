@@ -1,0 +1,56 @@
+name: "LCEDA AI PCB Studio — Hardware Audit Gate"
+description: "Run read-only tri-state EasyEDA Pro (.eprj3 / .epcb2 / Gerber / BOM / PnP) CAM, physics, courtyard & JLCPCB DFM checks in GitHub Actions PRs."
+branding:
+  icon: "cpu"
+  color: "orange"
+
+inputs:
+  case-dir:
+    description: "Board case directory containing project/ and outputs/ (e.g. cases/00_pd100w_smartpower_6l)"
+    required: true
+  expect-layers:
+    description: "Optional expected copper layer count (2, 4, or 6)"
+    required: false
+    default: ""
+  strict:
+    description: "Fail the workflow unless verdicts are PASS ('true' or 'false')"
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to use"
+    required: false
+    default: "3.12"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install LCEDA AI PCB Studio dependencies
+      shell: bash
+      run: pip install -r "${{ github.action_path }}/requirements.txt"
+
+    - name: Run tri-state CAM, BOM/PnP, JLCPCB DFM & .epcb2 physics audit
+      shell: bash
+      env:
+        ACTION_ROOT: ${{ github.action_path }}
+        INPUT_CASE_DIR: ${{ inputs.case-dir }}
+        INPUT_EXPECT_LAYERS: ${{ inputs.expect-layers }}
+        INPUT_STRICT: ${{ inputs.strict }}
+      run: |
+        ARGS=(--case "$INPUT_CASE_DIR")
+        if [ -n "$INPUT_EXPECT_LAYERS" ]; then
+          ARGS+=(--expect-layers "$INPUT_EXPECT_LAYERS")
+        fi
+        if [ "$INPUT_STRICT" = "true" ]; then
+          ARGS+=(--strict)
+        fi
+        python "$ACTION_ROOT/tools/eprj3_audit.py" "${ARGS[@]}"
+        PHYS_ARGS=(--case "$INPUT_CASE_DIR")
+        if [ "$INPUT_STRICT" = "true" ]; then
+          PHYS_ARGS+=(--strict)
+        fi
+        python "$ACTION_ROOT/tools/physics_audit.py" "${PHYS_ARGS[@]}"
