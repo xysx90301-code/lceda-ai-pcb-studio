@@ -1,13 +1,15 @@
-"""LCEDA AI PCB Studio — 7-Case Automated Verification & 15-Fault Negative-Control Suite.
+"""LCEDA AI PCB Studio — 9-Case Automated Verification & 19-Fault Negative-Control Suite.
 
-Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling):
-  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply V7 (95 comps, 292 vias, 614 teardrops, DRC 681->0, 0 P0 / 0 P1, 0 net-naming / 0 split-layer / 0 unsplit-T / 95-95 BOM-PnP)
+Covers competition reproducibility requirements (>= 3 runnable cases + exception/fault handling + MCP):
+  Case 0 (pd100w_6l)    : 6-layer 70x50mm 100W USB-C PD 3.1 Smart Power Supply V7 (95 comps, 292 vias, 614 teardrops, DRC 681->0, 0 P0 / 0 P1, JLCPCB DFM PASS)
   Case 1 (matrix_v2)    : 2-layer 60x35mm BREATH-555 Matrix V2 (.eprj3 + Gerber + BOM + PnP + DRC 6->0 + 1016-DPI PBR)
   Case 2 (ring_v1)      : 2-layer 52x45mm BREATH-555 Ring V1 (.eprj3 + Gerber + BOM + PnP + Phase 0 HTML)
-  Case 3 (fault_guard)  : 7 CAM, BOM/PnP & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate, BOM/PnP mismatch, same-C-code spec conflict)
+  Case 3 (fault_guard)  : 8 CAM, BOM/PnP, JLCPCB DFM & tri-state negative controls (empty pour, missing GKO, non-45, 2L VIP, UNMEASURED gate, BOM/PnP mismatch, same-C-code conflict, 2L <0.30mm drill & >100mm oversize)
   Case 4 (gerber_pbr)   : Live RS-274X Gerber -> 7-layer 1016-DPI PBR rasterization end-to-end verification
-  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 8 injected physics/courtyard/same-layer/RT-32 faults (15/15 total guards) + SVG
-  Case 6 (studio_gen)   : Live universal any-board 3D PBR + iBOM + click-to-fly error pin HTML generator smoke test
+  Case 5 (physics_guard): Native .epcb2 IPC-2152/geometry baselines + 8 injected physics/courtyard/same-layer/RT-32 faults + SVG
+  Case 6 (studio_gen)   : Live universal any-board 3D PBR + LCSC C-code iBOM + JLCPCB DFM HTML generator smoke test
+  Case 7 (diff_guard)   : Semantic .epcb2 revision diff + 3 anti-cheat/waiver/regression negative controls (19/19 total guards)
+  Case 8 (mcp_stdio)    : Live subprocess JSON-RPC 2.0 MCP stdio server verification across all 5 read-only tools
 
 Usage:
   python tools/verify_cases.py
@@ -19,6 +21,7 @@ import argparse
 import copy
 import json
 import re
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -31,7 +34,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from tools.build_3d_studio import build_3d_studio_html
-from tools.eprj3_audit import audit_bom_pnp_consistency, audit_cad_geometry, audit_case_dir, audit_gerber_zip
+from tools.eprj3_audit import audit_bom_pnp_consistency, audit_cad_geometry, audit_case_dir, audit_gerber_zip, audit_jlcpcb_dfm_cost
+from tools.eprj3_diff import diff_boards, render_diff_markdown
 from tools.gerber_to_pbr import BoardRasterizer, rasterize_gerber_zip
 from tools.physics_audit import parse_epcb2, render_diagnostic_svg, run_physics_audit
 
@@ -81,6 +85,9 @@ def case_pd100w_6l() -> bool:
     recon = report["bom_pnp_reconciliation"]
     assert recon["verdict"] == "PASS" and recon["bom_designators"] == 95 and recon["pnp_designators"] == 95, recon
     assert recon["c_code_conflicts"] == 0 and recon["duplicate_feeder_codes"] == 0, recon
+    dfm = report["jlcpcb_dfm_cost"]
+    assert dfm["free_prototype_local_eligible"] is True and dfm["verified_local"]["pth_g85_slots"] == 6, dfm
+    assert dfm["verified_local"]["min_via_drill_mm"] == 0.3 and dfm["verified_local"]["unique_lcsc_c_codes"] == 35, dfm
     assert len(phys["differential_pairs"]) == 3, phys["differential_pairs"]
     for dp in phys["differential_pairs"]:
         assert dp["status"] == "PASS" and dp["skew_mm"] <= 0.05 and dp["same_layer"], dp
@@ -233,9 +240,21 @@ def case_fault_guard() -> bool:
         r7 = audit_bom_pnp_consistency(bom7, pnp7)
         assert r7["verdict"] == "FAIL" and any(f["code"] == "C_CODE_SPEC_CONFLICT" for f in r7["findings"]), r7
 
+        # Fault 8: JLCPCB 2L economy drill surcharge (<0.30mm via) & oversized >100mm board detection
+        r8_gerber = {
+            "verdict": "PASS",
+            "layer_count": 2,
+            "outline": {"width_mm": 125.0, "height_mm": 80.0},
+            "drill_tools_mm": {"Drill_PTH_Through_Via.DRL": [0.20]},
+            "g85_slots": {"Drill_PTH_Through.DRL": 0},
+        }
+        r8 = audit_jlcpcb_dfm_cost(r8_gerber)
+        r8_codes = {f["code"] for f in r8["findings"]}
+        assert not r8["free_prototype_local_eligible"] and {"ECONOMY_BOARD_OVERSIZED", "VIA_DRILL_SURCHARGE_RISK"}.issubset(r8_codes), r8
+
     print(
-        "[PASS] Case 3 (fault_guard): 7/7 CAM, BOM/PnP & tri-state negative controls verified — caught empty G36* pour, missing GKO, "
-        "non-45° trace, 2L Via-in-Pad, tri-state UNMEASURED gate, BOM/PnP mismatch, and same-C-code spec conflict."
+        "[PASS] Case 3 (fault_guard): 8/8 CAM, BOM/PnP, JLCPCB DFM & tri-state negative controls verified — caught empty G36* pour, missing GKO, "
+        "non-45° trace, 2L Via-in-Pad, tri-state UNMEASURED gate, BOM/PnP mismatch, same-C-code spec conflict, and 2L drill/oversize surcharge."
     )
     return True
 
@@ -377,13 +396,108 @@ def case_studio_gen() -> bool:
         out_html = Path(td) / "review_matrix.html"
         info = build_3d_studio_html(m2_epcb2, m2_zip, out_html, title="Matrix </script> & V2", px_per_mm=16.0)
         assert info["layer_count"] == 2 and info["components"] == 57 and info["physics_verdict"] == "PASS", info
+        assert info["lcsc_tagged_components"] >= 40, info
         assert out_html.is_file() and out_html.stat().st_size > 100_000
         html = out_html.read_text("utf8")
         assert "Matrix </script>" not in html and "Matrix &lt;/script&gt;" in html
+        assert "JLCPCB 经济工艺预检" in html and "lcsc-pill" in html
 
     print(
-        f"[PASS] Case 6 (studio_gen): live universal 3D PBR + iBOM HTML generated "
-        f"({info['size_kb']} KB, {info['components']} 3D comps, {info['vias']} vias, verdict={info['physics_verdict']})."
+        f"[PASS] Case 6 (studio_gen): live universal 3D PBR + LCSC iBOM + DFM HTML generated "
+        f"({info['size_kb']} KB, {info['components']} 3D comps, {info['lcsc_tagged_components']} LCSC C-codes, {info['vias']} vias, verdict={info['physics_verdict']})."
+    )
+    return True
+
+
+def case_diff_guard() -> bool:
+    """Semantic .epcb2 revision diff + 3 BASELINE_DRIFT / waiver / regression negative controls (19/19 total guards)."""
+    epcb2 = ROOT / "cases" / "00_pd100w_smartpower_6l" / "project" / "pcb" / "PCB1.epcb2"
+    base = parse_epcb2(epcb2)
+
+    # Self-diff must be PASS with identical structural fingerprint
+    d0 = diff_boards(base, copy.deepcopy(base), base_path=epcb2, head_path=epcb2)
+    assert d0["verdict"] == "PASS" and d0["fingerprints"]["identical_structure"] is True and not d0["guards"], d0
+
+    # Fault 16 (Diff Fault 1): Silent component deletion triggers P0 BASELINE_DRIFT_COMPONENT_REMOVED
+    head_del = copy.deepcopy(base)
+    dropped_des = head_del["components"].pop(0)["des"]
+    d1 = diff_boards(base, head_del)
+    assert d1["verdict"] == "FAIL" and d1["has_baseline_drift"] is True, d1
+    assert any(g["code"] == "BASELINE_DRIFT_COMPONENT_REMOVED" and g["target"] == dropped_des for g in d1["guards"]), d1
+
+    # Fault 17 (Diff Fault 2): Silent net deletion blocked; expired waiver rejected; valid auditable waiver accepted
+    head_net = copy.deepcopy(base)
+    target_net = "USB_DP"
+    for p in head_net["pads"]:
+        if p.get("net") == target_net:
+            p["net"] = ""
+    for c in head_net["components"]:
+        for p in c["pads"]:
+            if p.get("net") == target_net:
+                p["net"] = ""
+    head_net["traces"] = [t for t in head_net["traces"] if t.get("net") != target_net]
+    d2_raw = diff_boards(base, head_net, today_iso="2027-01-02")
+    assert d2_raw["verdict"] == "FAIL" and any(g["code"] == "BASELINE_DRIFT_NET_REMOVED" and g["target"] == target_net for g in d2_raw["guards"]), d2_raw
+
+    expired_waiver = [{"code": "BASELINE_DRIFT_NET_REMOVED", "target": target_net, "reason": "stale", "owner": "qa", "expires": "2026-12-31"}]
+    d2_exp = diff_boards(base, head_net, waivers=expired_waiver, today_iso="2027-01-02")
+    assert d2_exp["verdict"] == "FAIL" and len(d2_exp["waivers_rejected"]) == 1, d2_exp
+
+    valid_waiver = [{"code": "BASELINE_DRIFT_NET_REMOVED", "target": target_net, "reason": "Intentional ECO depopulation", "owner": "hw-lead", "expires": "2027-06-30"}]
+    d2_ok = diff_boards(base, head_net, waivers=valid_waiver, today_iso="2027-01-02")
+    assert d2_ok["verdict"] == "PASS" and len(d2_ok["waivers_applied"]) == 1, d2_ok
+    md = render_diff_markdown(d2_ok)
+    assert "Auditable Waivers Applied" in md and target_net in md
+
+    # Fault 18 (Diff Fault 3): Introducing a new P0 courtyard collision in head triggers PHYSICS_P0_REGRESSION
+    head_reg = copy.deepcopy(base)
+    c0, c1 = head_reg["components"][0], head_reg["components"][1]
+    c1["layer"] = c0["layer"]
+    c1["courtyard"] = [c0["courtyard"][0] + 0.05, c0["courtyard"][1] + 0.4, c0["courtyard"][2] + 0.05, c0["courtyard"][3] + 0.4]
+    d3 = diff_boards(base, head_reg)
+    assert d3["verdict"] == "FAIL" and d3["has_p0_regression"] is True, d3
+    assert any(g["code"] == "PHYSICS_P0_REGRESSION" and g.get("underlying_code") == "COURTYARD_OVERLAP" for g in d3["guards"]), d3
+
+    print(
+        f"[PASS] Case 7 (diff_guard): semantic .epcb2 fingerprint ({d0['fingerprints']['base_structural_sha256'][:12]}) + "
+        "3/3 revision guards verified (BASELINE_DRIFT component/net block, expired vs valid auditable waiver, P0 physics regression)."
+    )
+    return True
+
+
+def case_mcp_stdio() -> bool:
+    """Live subprocess JSON-RPC 2.0 MCP stdio server smoke test across all 5 read-only tools."""
+    reqs = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "clientInfo": {"name": "ci-verify", "version": "1.0"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "audit_board_case", "arguments": {"case_dir": "cases/00_pd100w_smartpower_6l", "expect_layers": 6}}},
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "check_jlcpcb_dfm_cost", "arguments": {"gerber_zip": "cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_Gerber.zip", "bom_csv": "cases/01_breath555_matrix_v2/outputs/BREATH_555_Matrix_V2_BOM.csv", "expect_layers": 2}}},
+        {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "diff_epcb2_revisions", "arguments": {"base_epcb2": "cases/01_breath555_matrix_v2/project/pcb/PCB1.epcb2", "head_epcb2": "cases/01_breath555_matrix_v2/project/pcb/PCB1.epcb2"}}},
+    ]
+    stdin_payload = "\n".join(json.dumps(r) for r in reqs) + "\n"
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "mcp_server.py")],
+        input=stdin_payload.encode("utf-8"),
+        capture_output=True,
+        timeout=30,
+        check=True,
+    )
+    lines = [ln.strip() for ln in proc.stdout.decode("utf-8").splitlines() if ln.strip()]
+    resps = {r["id"]: r for r in (json.loads(ln) for ln in lines)}
+    assert resps[1]["result"]["serverInfo"]["name"] == "lceda-ai-pcb-studio", resps[1]
+    tool_names = [t["name"] for t in resps[2]["result"]["tools"]]
+    assert len(tool_names) == 5 and "diff_epcb2_revisions" in tool_names and "check_jlcpcb_dfm_cost" in tool_names, tool_names
+    r3 = resps[3]["result"]["structuredContent"]
+    assert r3["overall_verdict"] == "PASS" and r3["jlcpcb_dfm_cost"]["free_prototype_local_eligible"] is True, r3
+    r4 = resps[4]["result"]["structuredContent"]
+    assert r4["free_prototype_local_eligible"] is True and r4["verified_local"]["pth_g85_slots"] == 4, r4
+    r5 = resps[5]["result"]["structuredContent"]
+    assert r5["verdict"] == "PASS" and r5["fingerprints"]["identical_structure"] is True, r5
+
+    print(
+        f"[PASS] Case 8 (mcp_stdio): live JSON-RPC 2.0 MCP stdio server verified ({len(tool_names)} read-only tools: "
+        f"{', '.join(tool_names)}; live 6L audit, 2L JLCPCB DFM & self-diff PASS)."
     )
     return True
 
@@ -392,7 +506,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Run LCEDA AI PCB Studio automated verification suite.")
     ap.add_argument(
         "--case",
-        choices=["all", "pd100w_6l", "matrix_v2", "ring_v1", "fault_guard", "gerber_pbr", "physics_guard", "studio_gen"],
+        choices=["all", "pd100w_6l", "matrix_v2", "ring_v1", "fault_guard", "gerber_pbr", "physics_guard", "studio_gen", "diff_guard", "mcp_stdio"],
         default="all",
     )
     args = ap.parse_args()
@@ -405,6 +519,8 @@ def main() -> int:
         "gerber_pbr": case_gerber_pbr,
         "physics_guard": case_physics_guard,
         "studio_gen": case_studio_gen,
+        "diff_guard": case_diff_guard,
+        "mcp_stdio": case_mcp_stdio,
     }
     order = list(runners.keys()) if args.case == "all" else [args.case]
     for name in order:

@@ -32,10 +32,10 @@ jobs:
       - name: Scan repository for secrets and hardcoded local paths
         run: python tools/check_no_secrets.py
 
-      - name: Run all 7 automated hardware, 6L physics & 3D studio test cases
+      - name: Run all 9 automated hardware, 6L physics, diff & MCP stdio test cases
         run: python tools/verify_cases.py --case all
 
-      - name: Run strict CAM & physics auditors on real boards (6L + 2L)
+      - name: Run strict CAM, physics & BASELINE_DRIFT auditors on real boards (6L + 2L)
         run: |
           python tools/eprj3_audit.py --case cases/00_pd100w_smartpower_6l --expect-layers 6 --strict
           python tools/eprj3_audit.py --case cases/01_breath555_matrix_v2 --strict
@@ -43,3 +43,4 @@ jobs:
           python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --strict
           python tools/physics_audit.py --case cases/01_breath555_matrix_v2 --strict
           python tools/physics_audit.py --case cases/02_breath555_ring_v1 --strict
+          python tools/eprj3_diff.py --base cases/00_pd100w_smartpower_6l/project/pcb/PCB1.epcb2 --head cases/00_pd100w_smartpower_6l/project/pcb/PCB1.epcb2 --fail-on-drift --fail-on-regression
