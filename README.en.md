@@ -7,7 +7,7 @@
 **Zero-build 3-second 3D PBR Exploded PCB Workbench, Interactive iBOM, Native `.epcb2` Physics & Courtyard Auditor, and Cross-Host AI Agent Skill for EasyEDA Pro / JLCEDA Pro (`lceda-pro` CLI)**
 
 <p>
-  <b>#嘉立创EDA AI生态热身赛</b> · <b>v2.5.0 (6L Flagship V7 · 19/19 Negative Controls · Read-Only MCP stdio + Semantic Diff)</b>
+  <b>#嘉立创EDA AI生态热身赛</b> · <b>v2.5.1 (6L Flagship V7 · 19/19 Negative Controls · Read-Only MCP · Unified CLI · PR Action)</b>
 </p>
 
 [![CI](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml)
@@ -18,9 +18,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
 <p>
-  <a href="docs/JUDGES_GUIDE.md"><b>3-Min Judges Guide</b></a>
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>🌐 Live 6L 3D Exploded Studio</b></a>
   &nbsp;·&nbsp;
-  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>Live 6L 3D Exploded Studio</b></a>
+  <a href="docs/JUDGES_GUIDE.md"><b>🏆 3-Min Judges Guide</b></a>
   &nbsp;·&nbsp;
   <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>Online Showcase</b></a>
   &nbsp;·&nbsp;
@@ -29,7 +29,9 @@
   <a href="CHANGELOG.md"><b>Changelog</b></a>
 </p>
 
-<img src="docs/images/pd100w_6l_v7_3d_explode.png" alt="6-Layer 100W USB-C PD 3.1 3D Exploded PCB Studio" width="90%" />
+<a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html">
+  <img src="docs/images/hero_demo.webp" alt="6-Layer 100W USB-C PD 3.1 Auto-Playing Demo: 3D Explode -> 1,014 Traces -> 6-Zone Power Plane -> Strict DRC (0) -> Native 3D" width="92%" />
+</a>
 
 </div>
 
@@ -72,15 +74,24 @@ Install the lceda-ai-pcb-studio skill from github.com/xysx90301-code/lceda-ai-pc
 ```bash
 git clone https://github.com/xysx90301-code/lceda-ai-pcb-studio.git
 cd lceda-ai-pcb-studio
-pip install -r requirements.txt
+pip install .
 
 # Run all 9 automated verification cases (including 19/19 negative controls & live MCP stdio)
-python tools/verify_cases.py --case all
+lceda-studio verify --case all
 
 # Generate a 3D PBR + LCSC C-code iBOM workbench, 2D SVG & revision diff for YOUR own board
-python tools/build_3d_studio.py --epcb2 /path/to/PCB1.epcb2 --gerber /path/to/Gerber.zip --bom /path/to/BOM.csv --out tmp/my_board_3d.html
-python tools/physics_audit.py --epcb2 /path/to/PCB1.epcb2 --svg tmp/my_board_diag.svg --strict
-python tools/eprj3_diff.py --base revA/PCB1.epcb2 --head revB/PCB1.epcb2 --fail-on-drift --fail-on-regression
+lceda-studio 3d --epcb2 /path/to/PCB1.epcb2 --gerber /path/to/Gerber.zip --bom /path/to/BOM.csv --out tmp/my_board_3d.html
+lceda-studio physics --epcb2 /path/to/PCB1.epcb2 --svg tmp/my_board_diag.svg --strict
+lceda-studio diff --base revA/PCB1.epcb2 --head revB/PCB1.epcb2 --fail-on-drift --fail-on-regression
+```
+
+### Option C: Drop into GitHub Actions PRs (`action.yml`)
+
+```yaml
+- uses: xysx90301-code/lceda-ai-pcb-studio@main
+  with:
+    case-dir: cases/my_board
+    expect-layers: "4"
 ```
 
 ---

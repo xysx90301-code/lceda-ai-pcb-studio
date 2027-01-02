@@ -2,14 +2,14 @@
 
 <p><b>简体中文</b> · <a href="README.en.md"><b>English</b></a></p>
 
-# 嘉立创 EDA AI 工程绘板与 3D 物理审板套件（LCEDA AI PCB Studio）
+# LCEDA AI PCB Studio
 
-**给任意嘉立创 2/4/6 层 `.eprj3` 工程 3 秒生成单文件 3D PBR 爆炸审板台 + 交互焊接 iBOM + 离线物理深审，同时作为跨宿主 AI Agent Skill 堵死「0-DRC 废板」雷区**
+**官方 DRC = 0 照样烧板？3 秒给任意嘉立创 2/4/6 层 `.eprj3` 生成 3D 爆炸审板台 + 立创 `Cxxxx` 手焊 iBOM + 19 项防废板硬门禁**
 
-<sub><i>Open-source AI PCB Skill, Native <code>.epcb2</code> Physics &amp; Courtyard Auditor, and Zero-Build 3D PBR + Interactive iBOM Workbench for EasyEDA Pro / JLCEDA Pro (<code>lceda-pro</code> CLI).</i></sub>
+<sub><i>Open-source AI PCB Skill (<code>SKILL.md</code>), 5-Tool Read-Only MCP Server, Reusable GitHub Action, Native <code>.epcb2</code> Physics &amp; Diff Auditor, and Zero-Build 3D PBR + LCSC iBOM Workbench for EasyEDA Pro / JLCEDA Pro.</i></sub>
 
 <p>
-  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.5.0（6 层 V7 全零缺陷 · 19 类负对照 · 只读 MCP stdio + 语义 Diff）</b>
+  <b>#嘉立创EDA AI生态热身赛</b> · <b>AI Agent 赛道</b> · <b>v2.5.1（6 层 V7 零缺陷 · 19 类负对照 · 只读 MCP · 可复用 PR Action）</b>
 </p>
 
 [![CI](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xysx90301-code/lceda-ai-pcb-studio/actions/workflows/ci.yml)
@@ -17,30 +17,27 @@
 [![Fault Guards](https://img.shields.io/badge/Negative%20Controls-19%2F19%20Caught-0f766e.svg)](cases/04_fault_injection_guard/README.md)
 [![MCP stdio](https://img.shields.io/badge/MCP%20stdio-5%20Read--Only%20Tools-7c3aed.svg)](#4-零依赖只读-mcp-stdio-接入claude-code--codex--cursor--antigravity)
 [![6L Flagship V7](https://img.shields.io/badge/6L%20100W%20PD%203.1%20V7-0%20DRC%20%C2%B7%200%20P0%20%C2%B7%200%20P1-ff4f00.svg)](cases/00_pd100w_smartpower_6l/README.md)
-[![JLCEDA CLI](https://img.shields.io/badge/JLCEDA%20Pro%20CLI-v4.1.128-2563eb.svg)](https://lceda.cn/page/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
 <p>
-  <a href="docs/JUDGES_GUIDE.md"><b>评委 3 分钟快速复核</b></a>
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>🌐 10 秒免安装 3D 爆炸试玩</b></a>
   &nbsp;·&nbsp;
-  <a href="https://www.douyin.com/video/7724743690270281014"><b>72s 6 层旗舰演示视频（抖音）</b></a>
+  <a href="#四30-秒用在你自己的嘉立创板子上零-node--零编译依赖"><b>⚡ 30 秒用在你的板子上</b></a>
   &nbsp;·&nbsp;
-  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html"><b>6 层 V7 3D 爆炸审板台</b></a>
+  <a href="docs/JUDGES_GUIDE.md"><b>🏆 评委 3 分钟验收</b></a>
   &nbsp;·&nbsp;
-  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>在线展厅总入口</b></a>
+  <a href="https://www.douyin.com/video/7724743690270281014"><b>🎬 72s 抖音完整实拍</b></a>
   &nbsp;·&nbsp;
-  <a href="#四30-秒用在你自己的嘉立创板子上零-node--零编译依赖"><b>30 秒用在你的板子上</b></a>
+  <a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/"><b>展厅总入口</b></a>
   &nbsp;·&nbsp;
-  <a href="ACCEPTANCE.md"><b>目标验收表（95%）</b></a>
-  &nbsp;·&nbsp;
-  <a href="CHANGELOG.md"><b>v2.5.0 更新日志</b></a>
+  <a href="ACCEPTANCE.md"><b>验收表（95%）</b></a>
 </p>
 
-<a href="https://www.douyin.com/video/7724743690270281014">
-  <img src="docs/images/Cover_PD100W_6L_Demo_16x9.png" alt="嘉立创 EDA AI 工程绘板与 3D 物理审板套件主图（点击观看 72s 6 层 100W 旗舰演示视频）" width="94%" />
+<a href="https://xysx90301-code.github.io/lceda-ai-pcb-studio/studio/review_pd100w_6l.html">
+  <img src="docs/images/hero_demo.webp" alt="LCEDA AI PCB Studio 实机演示动图：6 层 100W PD 3.1 3D 爆炸 → 1,014 段走线生长 → 6 分区电源内电 → 官方严格 DRC (0) → 原生 3D" width="94%" />
 </a>
 
-<p><sub>▲ 点击观看 <b><a href="https://www.douyin.com/video/7724743690270281014">72s 1080p 6 层 100W 旗舰全流程演示视频（抖音在线播放）</a></b> · 嘉立创 EDA 原理图→双面布局→1,014 段 6 层布线→严格 DRC 全部 (0)→原生 3D→一键拉爆 4 层内电审板台（另附 2 层白棚成片归档于独立 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 分支，保持主仓轻量化秒级克隆）</sub></p>
+<p><sub>▲ <b>自动循环实拍精华（免登录直看 · 点击直接进入线上 6 层 3D 爆炸交互审板台）</b>：6 层 100W 电源 3D 拉爆 → 1,014 段走线液态生长 → 6 分区电源内电 → 官方严格 DRC <code>全部 (0)</code> → 嘉立创原生 3D（完整 72s 1080p 有声成片见 <a href="https://www.douyin.com/video/7724743690270281014">抖音播放</a>，2 层白棚成片归档于 <a href="https://github.com/xysx90301-code/lceda-ai-pcb-studio/tree/media"><code>media</code></a> 孤儿分支）</sub></p>
 
 </div>
 
@@ -172,10 +169,10 @@ flowchart LR
 ```bash
 git clone https://github.com/xysx90301-code/lceda-ai-pcb-studio.git
 cd lceda-ai-pcb-studio
-pip install -r requirements.txt
+pip install .   # 同时注册统一命令行 `lceda-studio`（或免安装直接 `pip install -r requirements.txt`）
 
-python tools/check_no_secrets.py
-python tools/verify_cases.py --case all
+lceda-studio check-secrets
+lceda-studio verify --case all
 ```
 
 ### 2. 给任意 2/4/6 层 `.eprj3` 工程一键产出 3D 审板台与物理诊断
@@ -224,6 +221,16 @@ curl -fsSL https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/
     }
   }
 }
+```
+
+### 5. 6 行 YAML 接入 GitHub Actions PR 自动审板（`action.yml`）
+
+```yaml
+- uses: xysx90301-code/lceda-ai-pcb-studio@main
+  with:
+    case-dir: cases/my_board
+    expect-layers: "4"
+    strict: "true"
 ```
 
 ---
@@ -312,7 +319,11 @@ lceda-ai-pcb-studio/
 <br/>
 
 <a href="https://star-history.com/#xysx90301-code/lceda-ai-pcb-studio&Date">
-  <img src="https://api.star-history.com/svg?repos=xysx90301-code/lceda-ai-pcb-studio&type=Date" alt="Star History Chart" width="600" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=xysx90301-code/lceda-ai-pcb-studio&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=xysx90301-code/lceda-ai-pcb-studio&type=Date" />
+    <img src="https://api.star-history.com/svg?repos=xysx90301-code/lceda-ai-pcb-studio&type=Date" alt="Star History Chart" width="600" />
+  </picture>
 </a>
 
 </div>

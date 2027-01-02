@@ -2,6 +2,16 @@
 
 All notable changes to **LCEDA AI PCB Studio** are documented here.
 
+## [v2.5.1] — 2027-01-02
+
+### Added & Improved (Conversion, Packaging & Developer Experience)
+- **Auto-Playing 6-Layer Hero Animation (`docs/images/hero_demo.webp`)**: Extracted a compact seamless animated WebP highlight reel directly from the 72s 6-layer 100W flagship capture so GitHub visitors immediately see 6-layer 3D explosion, 1,014-trace growth, inner power planes, and strict DRC `0` without leaving GitHub or logging into Douyin.
+- **Root `SKILL.md`, Installable CLI (`pyproject.toml` + `tools/cli.py`) & Reusable GitHub Action (`action.yml`)**:
+  - Added root `SKILL.md` for zero-friction `npx skills add` / `skills.sh` discovery alongside progressive routing.
+  - Added `pyproject.toml` and `tools/cli.py` exposing unified `lceda-studio` CLI (`audit`, `physics`, `diff`, `3d`, `pbr`, `mcp`, `verify`, `serve`, `check-secrets`).
+  - Added reusable composite `action.yml` (with injection-safe `env:` inputs) so any hardware repo can add a 6-line PR verification gate.
+- **README & GitHub Pages Hub Overhaul**: Tightened bilingual README above-the-fold hooks, added dark/light responsive Star History `<picture>`, and added an interactive 1-click Copy Quick-Start card (`Prompt / npx skills / MCP stdio / CLI`) + GitHub Star CTA to `studio/index.html`.
+
 ## [v2.5.0] — 2027-01-02
 
 ### Added & Upgraded (Inspired by Latest `#嘉立创EDA AI生态热身赛` Community Benchmark)

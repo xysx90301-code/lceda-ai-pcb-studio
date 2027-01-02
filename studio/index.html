@@ -43,6 +43,12 @@
     }
     .btn.accent { background: var(--accent); }
     .btn.teal { background: var(--teal); }
+    .qs-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; margin-top: 12px; }
+    .qs-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .qs-tab { border: 1px solid var(--border); background: #f8fafc; color: #334155; padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .qs-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .qs-pre { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 14px 16px; font-family: Consolas, monospace; font-size: 12.5px; overflow-x: auto; line-height: 1.55; white-space: pre; }
+    .qs-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
     footer { margin-top: 40px; font-size: 13px; color: var(--muted); text-align: center; }
   </style>
 </head>
@@ -144,7 +150,48 @@
         <a class="btn" href="../cases/02_breath555_ring_v1/docs/BREATH_555_Fresh_Preview.html">打开 Ring V1 Phase 0 →</a>
       </div>
     </div>
-    <footer>LCEDA AI PCB Studio · MIT License · 本地启动命令：<code>python tools/studio_server.py</code></footer>
+
+    <div class="sec">三、30 秒接入你的 AI（Skill / 只读 MCP / CLI 一键复制）</div>
+    <div class="qs-box">
+      <div class="qs-tabs">
+        <button class="qs-tab active" data-qs="prompt">一句话发给 AI</button>
+        <button class="qs-tab" data-qs="skill">npx 一键装 Skill</button>
+        <button class="qs-tab" data-qs="mcp">MCP stdio 配置（5 只读工具）</button>
+        <button class="qs-tab" data-qs="cli">用在你的板子上（CLI）</button>
+      </div>
+      <pre class="qs-pre" id="qs-code"></pre>
+      <div class="qs-bar">
+        <button class="btn accent" id="qs-copy" type="button">复制当前配置</button>
+        <a class="btn" href="https://github.com/xysx90301-code/lceda-ai-pcb-studio" target="_blank" rel="noopener">⭐ 前往 GitHub 仓库点 Star ↗</a>
+      </div>
+    </div>
+    <footer>LCEDA AI PCB Studio · MIT License · 本地启动命令：<code>lceda-studio serve</code>（或 <code>python tools/studio_server.py</code>）</footer>
   </div>
+  <script>
+    const QS = {
+      prompt: '请帮我安装 GitHub 仓库 xysx90301-code/lceda-ai-pcb-studio 里的 lceda-ai-pcb-studio Skill，运行 python tools/verify_cases.py --case all 确认 9/9 通过，然后用它只读体检我的嘉立创 .eprj3 / Gerber 工程并生成 3D 审板台。',
+      skill: 'npx skills add xysx90301-code/lceda-ai-pcb-studio\n# Windows 免 Node 安装：\nirm https://raw.githubusercontent.com/xysx90301-code/lceda-ai-pcb-studio/main/scripts/install.ps1 | iex',
+      mcp: JSON.stringify({ mcpServers: { 'lceda-ai-pcb-studio': { command: 'python', args: ['tools/mcp_server.py'], cwd: '/path/to/lceda-ai-pcb-studio' } } }, null, 2),
+      cli: 'git clone https://github.com/xysx90301-code/lceda-ai-pcb-studio.git\ncd lceda-ai-pcb-studio && pip install .\nlceda-studio 3d --epcb2 PCB1.epcb2 --gerber Gerber.zip --bom BOM.csv --out review_3d.html\nlceda-studio diff --base revA/PCB1.epcb2 --head revB/PCB1.epcb2 --fail-on-drift --fail-on-regression'
+    };
+    const codeEl = document.getElementById('qs-code');
+    const copyBtn = document.getElementById('qs-copy');
+    let curQs = 'prompt';
+    const renderQs = () => { codeEl.textContent = QS[curQs]; };
+    document.querySelectorAll('.qs-tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.qs-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        curQs = btn.dataset.qs;
+        copyBtn.textContent = '复制当前配置';
+        renderQs();
+      };
+    });
+    copyBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(QS[curQs]); copyBtn.textContent = '已复制到剪贴板 ✓'; }
+      catch { copyBtn.textContent = '请手动全选复制'; }
+    };
+    renderQs();
+  </script>
 </body>
 </html>
