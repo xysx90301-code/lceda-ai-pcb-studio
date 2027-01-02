@@ -171,10 +171,14 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
                     })
 
         drill_counts: dict[str, int] = {}
+        drill_tools_mm: dict[str, list[float]] = {}
+        g85_slots: dict[str, int] = {}
         for df in drl_files:
             txt = zf.read(df).decode("utf-8", errors="replace")
-            hits = sum(1 for ln in txt.splitlines() if re.match(r"^X[+-]?[0-9.]+Y[+-]?[0-9.]+", ln.strip()))
-            drill_counts[df] = hits
+            info = parse_excellon_drl_meta(txt)
+            drill_counts[df] = info["hits"]
+            drill_tools_mm[df] = info["tool_diameters_mm"]
+            g85_slots[df] = info["g85_slots"]
 
     verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
     return {
@@ -184,6 +188,8 @@ def audit_gerber_zip(gerber_zip: Path, expect_layers: int | None = None) -> dict
         "outline": outline,
         "g36_solid_pours": g36_counts,
         "drill_hits": drill_counts,
+        "drill_tools_mm": drill_tools_mm,
+        "g85_slots": g85_slots,
         "sha256": sha256_file(gerber_zip),
         "findings": findings,
     }
@@ -464,6 +470,154 @@ def audit_bom_pnp_consistency(bom_path: Path | None, pnp_path: Path | None) -> d
     }
 
 
+def parse_excellon_drl_meta(drl_text: str) -> dict[str, Any]:
+    """Parse Excellon .DRL tool diameters (mm), drill hit count, and G85 slot count."""
+    is_inch = False
+    tools: list[float] = []
+    hits = 0
+    g85_slots = 0
+    for raw in drl_text.splitlines():
+        s = raw.strip()
+        if not s or s.startswith(";"):
+            continue
+        upper = s.upper()
+        if upper.startswith("INCH"):
+            is_inch = True
+            continue
+        if upper.startswith("METRIC"):
+            is_inch = False
+            continue
+        m_tool = re.match(r"^T\d+C([0-9]*\.?[0-9]+)", upper)
+        if m_tool:
+            dia = float(m_tool.group(1))
+            if is_inch:
+                dia *= 25.4
+            tools.append(round(dia, 4))
+            continue
+        if "G85" in upper:
+            g85_slots += 1
+            hits += 1
+            continue
+        if re.match(r"^X[+-]?[0-9.]+Y[+-]?[0-9.]+", upper):
+            hits += 1
+    return {
+        "unit": "INCH" if is_inch else "METRIC",
+        "hits": hits,
+        "g85_slots": g85_slots,
+        "tool_diameters_mm": sorted(set(tools)),
+    }
+
+
+def audit_jlcpcb_dfm_cost(
+    gerber_res: dict[str, Any],
+    recon_res: dict[str, Any] | None = None,
+    bom_path: Path | None = None,
+) -> dict[str, Any]:
+    """Deterministic JLCPCB economy & free-prototyping DFM/cost pre-check with strict tri-state separation.
+
+    Separates locally measured Gerber/DRL/BOM geometry from checkout-page-only parameters
+    (board thickness, copper weight, solder mask / ENIG area, panelization), which remain UNMEASURED.
+    """
+    if not gerber_res or gerber_res.get("verdict") == "UNMEASURED":
+        return {
+            "verdict": "UNMEASURED",
+            "reason": "Gerber archive is required for JLCPCB DFM/cost pre-check.",
+            "findings": [],
+        }
+
+    findings: list[dict[str, Any]] = []
+    layer_count = int(gerber_res.get("layer_count", 2) or 2)
+    outline = gerber_res.get("outline") or {}
+    w_mm = float(outline.get("width_mm", 0.0) or 0.0)
+    h_mm = float(outline.get("height_mm", 0.0) or 0.0)
+    within_100 = (w_mm > 0.0 and h_mm > 0.0 and w_mm <= 100.05 and h_mm <= 100.05)
+    if w_mm > 100.05 or h_mm > 100.05:
+        findings.append({
+            "severity": "P1",
+            "code": "ECONOMY_BOARD_OVERSIZED",
+            "width_mm": w_mm,
+            "height_mm": h_mm,
+            "message": f"Board size {w_mm:.2f}x{h_mm:.2f}mm exceeds 100x100mm JLCPCB free/economy prototyping bound.",
+        })
+
+    # Collect drill sizes from Excellon headers
+    tools_map = gerber_res.get("drill_tools_mm") or {}
+    slots_map = gerber_res.get("g85_slots") or {}
+    all_drills: list[float] = []
+    via_drills: list[float] = []
+    pth_g85_slots = 0
+    npth_g85_slots = 0
+    for df, tlist in tools_map.items():
+        all_drills.extend(tlist)
+        if "via" in df.lower():
+            via_drills.extend(tlist)
+    for df, scnt in slots_map.items():
+        if "npth" in df.lower():
+            npth_g85_slots += int(scnt)
+        else:
+            pth_g85_slots += int(scnt)
+
+    min_drill_mm = min(all_drills) if all_drills else None
+    min_via_mm = min(via_drills) if via_drills else min_drill_mm
+    # Allow 0.005 mm rounding floor for mil->mm conversion (e.g. 11.81 mil = 0.29997 mm -> 0.30 mm nominal)
+    economy_min_via = 0.30 if layer_count <= 2 else 0.20
+    via_floor = economy_min_via - 0.005
+    if min_via_mm is not None and min_via_mm < via_floor:
+        findings.append({
+            "severity": "P1",
+            "code": "VIA_DRILL_SURCHARGE_RISK",
+            "min_via_drill_mm": round(min_via_mm, 4),
+            "economy_min_via_mm": economy_min_via,
+            "message": f"Min via/drill {min_via_mm:.3f}mm is below {layer_count}L JLCPCB economy threshold ({economy_min_via:.2f}mm); triggers drill surcharge.",
+        })
+
+    unique_c_codes: int | None = None
+    dup_feeders: int | None = None
+    if bom_path is not None and bom_path.is_file():
+        bom_rows = _read_csv_dict_rows(bom_path)
+        codes = {
+            (r.get("Supplier Part") or r.get("LCSC Part") or "").strip().upper()
+            for r in bom_rows
+            if (r.get("Supplier Part") or r.get("LCSC Part") or "").strip()
+        }
+        unique_c_codes = len(codes)
+    if recon_res and recon_res.get("verdict") != "UNMEASURED":
+        dup_feeders = int(recon_res.get("duplicate_feeder_codes", 0) or 0)
+
+    local_eligible = (
+        gerber_res.get("verdict") == "PASS"
+        and within_100
+        and layer_count in (2, 4, 6)
+        and not any(f["code"] == "VIA_DRILL_SURCHARGE_RISK" for f in findings)
+    )
+    verdict = "FAIL" if any(f["severity"] == "P0" for f in findings) else "PASS"
+
+    return {
+        "verdict": verdict,
+        "free_prototype_local_eligible": local_eligible,
+        "verified_local": {
+            "layer_count": layer_count,
+            "board_size_mm": [w_mm, h_mm],
+            "within_100x100_mm": within_100,
+            "min_drill_mm": round(min_drill_mm, 4) if min_drill_mm is not None else None,
+            "min_via_drill_mm": round(min_via_mm, 4) if min_via_mm is not None else None,
+            "economy_min_via_mm": economy_min_via,
+            "pth_g85_slots": pth_g85_slots,
+            "npth_g85_slots": npth_g85_slots,
+            "unique_lcsc_c_codes": unique_c_codes,
+            "duplicate_feeder_codes": dup_feeders,
+            "smt_feeder_status": "PASS" if (dup_feeders == 0 and unique_c_codes is not None) else ("UNMEASURED" if unique_c_codes is None else "WARN"),
+        },
+        "checkout_unmeasured": {
+            "board_thickness_mm": "UNMEASURED (verify 1.6mm at JLCPCB checkout)",
+            "copper_weight_oz": "UNMEASURED (verify 1oz outer / 0.5oz inner at checkout)",
+            "surface_finish_and_mask": "UNMEASURED (green HASL vs black ENIG free-coupon area <= 100x100mm)",
+            "panelization_and_coupon": "UNMEASURED (single piece & monthly free coupon eligibility)",
+        },
+        "findings": findings,
+    }
+
+
 def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str, Any]:
     out_dir = case_dir / "outputs"
     proj_dir = case_dir / "project"
@@ -484,6 +638,11 @@ def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str
     recon_res = audit_bom_pnp_consistency(
         bom_candidates[0] if bom_candidates else None,
         pnp_candidates[0] if pnp_candidates else None,
+    )
+    dfm_cost_res = audit_jlcpcb_dfm_cost(
+        gerber_res,
+        recon_res=recon_res,
+        bom_path=bom_candidates[0] if bom_candidates else None,
     )
 
     sub_verdicts = [
@@ -508,6 +667,7 @@ def audit_case_dir(case_dir: Path, expect_layers: int | None = None) -> dict[str
         "bom": bom_res,
         "pnp": pnp_res,
         "bom_pnp_reconciliation": recon_res,
+        "jlcpcb_dfm_cost": dfm_cost_res,
     }
 
 
