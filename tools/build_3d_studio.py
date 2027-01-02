@@ -30,9 +30,24 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.eprj3_audit import audit_case_dir
+from tools.eprj3_audit import _read_csv_dict_rows, audit_gerber_zip, audit_jlcpcb_dfm_cost
 from tools.gerber_to_pbr import BoardRasterizer, detect_board_bounds
 from tools.physics_audit import parse_epcb2, run_physics_audit
+
+
+def _load_bom_lcsc_map(bom_path: Path | None) -> dict[str, dict[str, str]]:
+    if bom_path is None or not bom_path.is_file():
+        return {}
+    mapping: dict[str, dict[str, str]] = {}
+    for row in _read_csv_dict_rows(bom_path):
+        cc = (row.get("Supplier Part") or row.get("LCSC Part") or "").strip().upper()
+        fp = (row.get("Footprint") or "").strip()
+        mpn = (row.get("Manufacturer Part") or "").strip()
+        for d in (row.get("Designator") or "").split(","):
+            ds = d.strip()
+            if ds:
+                mapping[ds] = {"lcsc": cc, "footprint": fp, "mpn": mpn}
+    return mapping
 
 
 def _png_b64(img: np.ndarray, max_dim: int = 1200) -> str:
@@ -199,6 +214,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .sev { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; color: #fff; }
   .sev.P0 { background: var(--err); } .sev.P1 { background: var(--warn); } .sev.OK { background: var(--ok); }
+  .lcsc-pill { font-family: Consolas, monospace; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #e0f2fe; color: #0369a1; margin-left: 6px; }
+  .dfm-card { border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin: 10px 0; background: #f8fafc; font-size: 11.5px; line-height: 1.5; }
+  .dfm-muted { color: var(--muted); font-size: 11px; margin-top: 4px; }
   .msg { font-size: 12px; color: #334155; margin-top: 4px; line-height: 1.4; }
   .coord { font-family: Consolas, monospace; font-size: 11px; color: var(--muted); }
   .search {
@@ -591,6 +609,15 @@ function renderSidebar() {
         <div class="kpi"><div class="k">非45°线 / 内层违例</div><div class="v pass">${s.non45_count} / ${s.inner_plane_signal_count}</div></div>
       </div>
       <div class="msg">盘中孔候选 ${s.via_in_pad_count} 处${s.via_in_pad_exempt_6l ? ' · 已按层数豁免，需核实塞孔工艺' : ''}</div>
+      ${DATA.dfm_cost && DATA.dfm_cost.verified_local ? (() => {
+        const vl = DATA.dfm_cost.verified_local;
+        const elig = DATA.dfm_cost.free_prototype_local_eligible;
+        return `<div class="dfm-card">
+          <div class="row-top"><b>JLCPCB 经济工艺预检</b><span class="sev ${elig ? 'OK' : 'P1'}">${elig ? '本地项合规' : '需核查加价'}</span></div>
+          <div>尺寸 ${vl.board_size_mm[0]}×${vl.board_size_mm[1]}mm · 最小过孔 ${vl.min_via_drill_mm ?? 'N/A'}mm（门槛 ≥${vl.economy_min_via_mm}mm）· G85 槽孔 ${vl.pth_g85_slots}${vl.unique_lcsc_c_codes != null ? ' · 立创料号 ' + vl.unique_lcsc_c_codes + ' 种' : ''}</div>
+          <div class="dfm-muted">待结账页人工确认（UNMEASURED）：板厚 1.6mm · 铜厚 1oz · 阻焊/沉金面积 · 单片免费券</div>
+        </div>`;
+      })() : ''}
       <div class="sec-h">点击条目 3D 飞镜精确定位（共 ${ph.findings.length} 条）</div>
     `;
     if (ph.findings.length === 0) {
@@ -613,27 +640,27 @@ function renderSidebar() {
   } else if (curTab === 'ibom') {
     const sorted = [...DATA.components].sort((a, b) => a.des.localeCompare(b.des, undefined, { numeric: true }));
     panelBody.innerHTML = `
-      <input class="search" id="bom-q" placeholder="搜索位号 / 阻容值 / 器件名..." />
-      <div class="sec-h">焊接进度：<span id="bom-prog">${checkedBom.size} / ${sorted.length}</span>（点击位号 3D 定位）</div>
+      <input class="search" id="bom-q" placeholder="搜索位号 / 阻容值 / 立创 C 编号 / 封装..." />
+      <div class="sec-h">焊接进度：<span id="bom-prog">${checkedBom.size} / ${sorted.length}</span>（支持 C 编号速搜 · 点击 3D 定位）</div>
       <div id="bom-list"></div>
     `;
     const drawList = (q = '') => {
       const ql = q.trim().toLowerCase();
-      const filtered = sorted.filter(c => !ql || c.des.toLowerCase().includes(ql) || (c.val||'').toLowerCase().includes(ql) || (c.device||'').toLowerCase().includes(ql));
+      const filtered = sorted.filter(c => !ql || c.des.toLowerCase().includes(ql) || (c.val||'').toLowerCase().includes(ql) || (c.device||'').toLowerCase().includes(ql) || (c.lcsc||'').toLowerCase().includes(ql) || (c.footprint||'').toLowerCase().includes(ql));
       const box = document.getElementById('bom-list');
       if (!filtered.length) {
-        box.textContent = '没有匹配的器件，请尝试位号或型号。';
+        box.textContent = '没有匹配的器件，请尝试位号、型号或立创 C 编号。';
         return;
       }
       box.innerHTML = filtered.map(c => `
         <div class="list-item" data-des="${esc(c.des)}">
           <div class="row-top">
             <label style="display:flex;align-items:center;font-weight:800;font-size:13px;">
-              <input type="checkbox" class="check-bom" data-chk="${esc(c.des)}" ${checkedBom.has(c.des) ? 'checked' : ''}/> ${esc(c.des)}
+              <input type="checkbox" class="check-bom" data-chk="${esc(c.des)}" ${checkedBom.has(c.des) ? 'checked' : ''}/> ${esc(c.des)}${c.lcsc ? `<span class="lcsc-pill">${esc(c.lcsc)}</span>` : ''}
             </label>
             <span class="coord">L${c.layer} · (${c.x.toFixed(1)}, ${c.y.toFixed(1)})</span>
           </div>
-          <div class="msg">${esc(c.val || c.device || 'SMD')}</div>
+          <div class="msg">${esc(c.val || c.device || 'SMD')}${c.footprint ? ' · ' + esc(c.footprint) : ''}</div>
         </div>
       `).join('');
       box.querySelectorAll('[data-des]').forEach(el => {
@@ -719,18 +746,29 @@ def build_3d_studio_html(
     title: str,
     budgets: dict[str, float] | None = None,
     px_per_mm: float = 20.0,
+    bom_path: Path | None = None,
 ) -> dict[str, Any]:
     board = parse_epcb2(epcb2_path)
     physics = run_physics_audit(board, power_budgets_a=budgets)
     gko_bounds, textures, inner_planes = _rasterize_bundle_from_gerber(gerber_zip, px_per_mm=px_per_mm)
+    if bom_path is None and gerber_zip.parent.is_dir():
+        bom_cands = sorted(gerber_zip.parent.glob("*BOM*.csv"))
+        if bom_cands:
+            bom_path = bom_cands[0]
+    bom_map = _load_bom_lcsc_map(bom_path)
+    gerber_meta = audit_gerber_zip(gerber_zip)
+    dfm_cost = audit_jlcpcb_dfm_cost(gerber_meta, bom_path=bom_path)
 
     comp_light = []
     for c in board["components"]:
         h_mm, kind = _classify_comp_height(c["des"], c["val"], c["device"], c["w"], c["h"])
+        bmeta = bom_map.get(c["des"], {})
         comp_light.append({
             "des": c["des"],
             "val": c["val"],
             "device": c["device"],
+            "lcsc": bmeta.get("lcsc", ""),
+            "footprint": bmeta.get("footprint", ""),
             "x": c["x"],
             "y": c["y"],
             "angle": c["angle"],
@@ -750,6 +788,7 @@ def build_3d_studio_html(
         "components": comp_light,
         "vias": [{"x": v["x"], "y": v["y"]} for v in board["vias"]],
         "physics": physics,
+        "dfm_cost": dfm_cost,
     }
 
     html = HTML_TEMPLATE.replace("__TITLE__", escape(title)).replace(
@@ -764,6 +803,7 @@ def build_3d_studio_html(
         "components": len(comp_light),
         "vias": len(board["vias"]),
         "inner_planes": len(inner_planes),
+        "lcsc_tagged_components": sum(1 for c in comp_light if c["lcsc"]),
         "physics_verdict": physics["verdict"],
     }
 
@@ -773,6 +813,7 @@ def main() -> int:
     ap.add_argument("--case", type=Path, help="Case directory containing project/ and outputs/")
     ap.add_argument("--epcb2", type=Path, help="Direct .epcb2 path")
     ap.add_argument("--gerber", type=Path, help="Direct Gerber ZIP path")
+    ap.add_argument("--bom", type=Path, default=None, help="Optional BOM CSV path for LCSC C-code iBOM search")
     ap.add_argument("--title", type=str, default=None, help="Display title")
     ap.add_argument("--out", type=Path, required=True, help="Output HTML file path")
     ap.add_argument("--px-per-mm", type=float, default=20.0, help="Texture raster resolution (default 20 px/mm = 508 DPI for fast web load)")
@@ -780,18 +821,22 @@ def main() -> int:
 
     epcb2_path = args.epcb2
     gerber_zip = args.gerber
+    bom_path = args.bom
     title = args.title
     if args.case:
         if not epcb2_path:
             epcb2_path = sorted((args.case / "project").rglob("*.epcb2"))[0]
         if not gerber_zip:
             gerber_zip = sorted((args.case / "outputs").glob("*Gerber*.zip"))[0]
+        if not bom_path:
+            bom_cands = sorted((args.case / "outputs").glob("*BOM*.csv"))
+            bom_path = bom_cands[0] if bom_cands else None
         if not title:
             title = args.case.name
     if not epcb2_path or not gerber_zip:
         ap.error("Provide --case <dir> or both --epcb2 and --gerber.")
 
-    info = build_3d_studio_html(epcb2_path, gerber_zip, args.out, title=title or epcb2_path.stem, px_per_mm=args.px_per_mm)
+    info = build_3d_studio_html(epcb2_path, gerber_zip, args.out, title=title or epcb2_path.stem, px_per_mm=args.px_per_mm, bom_path=bom_path)
     print(json.dumps(info, indent=2, ensure_ascii=False))
     return 0
 
