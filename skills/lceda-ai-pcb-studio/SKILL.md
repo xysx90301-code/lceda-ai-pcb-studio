@@ -94,16 +94,22 @@ Reject and rework any of the following defects even if official DRC reports 0 er
 Run the included verification and 3D visualization tools directly from repository root:
 
 ```bash
-# Audit any board case directory (2L/4L/6L .eprj3 + Gerber ZIP + BOM/PnP) with tri-state output
+# Audit any board case directory (2L/4L/6L .eprj3 + Gerber ZIP + BOM/PnP + JLCPCB DFM/cost) with tri-state output
 python tools/eprj3_audit.py --case cases/00_pd100w_smartpower_6l --expect-layers 6 --strict
 
 # Run native .epcb2 physical, IPC-2221 trace screening & mechanical courtyard collision audit (+ 2D SVG map)
 python tools/physics_audit.py --case cases/00_pd100w_smartpower_6l --svg tmp/diag.svg --strict
 
-# Generate single-file interactive WebGL 3D PBR + 4-inner-plane explosion + iBOM Studio HTML
+# Compare two .epcb2 revisions with structural SHA-256 fingerprint, BASELINE_DRIFT anti-cheat & auditable waivers
+python tools/eprj3_diff.py --base revA/PCB1.epcb2 --head revB/PCB1.epcb2 --fail-on-drift --fail-on-regression
+
+# Generate single-file interactive WebGL 3D PBR + 4-inner-plane explosion + LCSC C-code iBOM + JLCPCB DFM Studio HTML
 python tools/build_3d_studio.py --case cases/00_pd100w_smartpower_6l --out tmp/review_3d.html
 
-# Execute all 7 regression & 15-fault negative-control test cases
+# Start zero-dependency read-only JSON-RPC 2.0 MCP stdio server (5 tools)
+python tools/mcp_server.py
+
+# Execute all 9 regression, 19-fault negative-control & live MCP stdio test cases
 python tools/verify_cases.py --case all
 
 # Launch interactive local 3D PBR Studio hub

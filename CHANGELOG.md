@@ -2,6 +2,23 @@
 
 All notable changes to **LCEDA AI PCB Studio** are documented here.
 
+## [v2.5.0] — 2027-01-02
+
+### Added & Upgraded (Inspired by Latest `#嘉立创EDA AI生态热身赛` Community Benchmark)
+- **Zero-Dependency Read-Only MCP stdio Server (`tools/mcp_server.py`)**:
+  - Implemented standard JSON-RPC 2.0 over stdio (supporting both newline-delimited MCP framing and `Content-Length` framing) using Python stdlib only — zero extra pip dependencies, strictly read-only on `.eprj3` sources, and never invokes ordering APIs.
+  - Exposes **5 native MCP tools** for Claude Code / Codex / Cursor / Antigravity / Trae: `audit_board_case`, `audit_epcb2_physics`, `check_jlcpcb_dfm_cost`, `diff_epcb2_revisions`, and `generate_3d_review_studio`.
+- **Semantic `.epcb2` Revision Diff, SHA-256 Fingerprinting & `BASELINE_DRIFT` Anti-Cheat Gate (`tools/eprj3_diff.py`)**:
+  - Computes canonical structural SHA-256 fingerprints across revisions, diffs component moves/rotations/layer-flips/value/pad-net changes & physics deltas, and blocks unwaived component/net deletions (`BASELINE_DRIFT_COMPONENT_REMOVED` / `BASELINE_DRIFT_NET_REMOVED`) and new P0 physics regressions (`PHYSICS_P0_REGRESSION`).
+  - Supports auditable waivers (`--waiver waivers.json` requiring `code`, `target`, `reason`, `owner`, `expires`) with automatic expiry rejection and GitHub PR Markdown output (`--md`).
+- **JLCPCB Economy / Free-Prototyping DFM & Cost Pre-Check (`tools/eprj3_audit.py`)**:
+  - Added Excellon `.DRL` tool-table & `G85` plated/non-plated slot parser (`parse_excellon_drl_meta()`) and `audit_jlcpcb_dfm_cost()`, verifying `≤ 100×100 mm` bounds, layer-tier drill thresholds (`≥ 0.30 mm` 2L / `≥ 0.20 mm` 4L–6L with 5 µm mil-rounding floor), `G85` slots, and unique LCSC C-code feeder consolidation while honestly marking checkout-only options (thickness, copper weight, mask/ENIG area, coupon) as `UNMEASURED`.
+- **3D Review Studio & iBOM Upgrade (`tools/build_3d_studio.py`)**:
+  - Added BOM LCSC `Cxxxx` part-number ingestion so users can search components directly by **LCSC C-code** (e.g., `C529356`) or footprint inside the interactive iBOM, plus an embedded **JLCPCB Economy DFM Pre-Check Card** in the Physics Audit tab; rebuilt all 3 live studio HTMLs (`review_pd100w_6l.html` 95/95 LCSC-tagged, `review_matrix_v2.html` 52 LCSC-tagged, `review_ring_v1.html`).
+- **Expanded Verification Suite (`7/7 → 9/9 PASS`, `15/15 → 19/19 Negative Controls`) & 3-Minute Judges Guide**:
+  - Added `Case 7 (diff_guard)` (3/3 revision/waiver/regression guards), `Case 8 (mcp_stdio)` (live subprocess JSON-RPC 2.0 verification of all 5 MCP tools), and Fault 8 (JLCPCB 2L drill/oversize surcharge) in `tools/verify_cases.py`.
+  - Added `docs/JUDGES_GUIDE.md` for 3-minute zero-friction judge verification, fixed stale README anchor links, and upgraded CI (`.github/workflows/ci.yml`) with `eprj3_diff.py` drift/regression gates.
+
 ## [v2.4.0] — 2026-12-31
 
 ### Added & Hardened
